@@ -28,6 +28,24 @@ overriding one of these members must declare the narrowed type (a nullable type 
 - `CsvResource::$lineNumber` is an `int` (instead of `?int`), `ProcessHistory::$startDate` a `\DateTimeInterface`
   (instead of `?\DateTimeInterface`).
 
+### `array_first` transformer
+
+The `allow_not_iterable` option of the `array_first` transformer has its documented meaning again (it was inverted
+since v4.0), and an iterable object returns its first element:
+
+| Input                                        | 5.x                              | 6.0                        |
+|----------------------------------------------|----------------------------------|----------------------------|
+| scalar, `null` or object, default (`false`)  | returned unchanged               | `UnexpectedValueException` |
+| scalar or `null`, `allow_not_iterable: true` | `TypeError`                      | returned unchanged         |
+| object, `allow_not_iterable: true`           | its first property (any scope)   | returned unchanged         |
+| `Traversable`                                | its first property, or `false`   | its first element          |
+| generator already run                        | `false`                          | `UnexpectedValueException` |
+
+Before 6.0, `reset()` was called on objects: an iterator, a generator or an `ArrayObject` returned `false` (no
+property), a `SimpleXMLElement` the values of its first children. Set `allow_not_iterable: true` where a non-iterable
+value must go through unchanged; the option only accepts a `bool`. Check the processes applying `array_first` to an
+iterable object.
+
 ## v5.10
 
 ### Stop strategy and error branch ending on a stop
