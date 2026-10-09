@@ -18,6 +18,16 @@ protected constants must declare it with the same type:
   `ProcessLauncherTask::STOP_TIMEOUT` (`protected const int INDENT_SIZE = 2;`);
 - `array`: `ArrayMergeTask::MERGE_FUNC`, `Configuration::LOG_LEVELS`.
 
+### Narrowed native types
+
+Native types that were never `null` in practice no longer accept it. A class extending a class of the bundle and
+overriding one of these members must declare the narrowed type (a nullable type is a fatal error):
+
+- `AbstractConfigurableTask::getOptions()` and `ProcessState::getContextualizedOptions()` return `array` (instead of
+  `?array`): `protected function getOptions(ProcessState $state): array`;
+- `CsvResource::$lineNumber` is an `int` (instead of `?int`), `ProcessHistory::$startDate` a `\DateTimeInterface`
+  (instead of `?\DateTimeInterface`).
+
 ## v5.10
 
 ### Stop strategy and error branch ending on a stop

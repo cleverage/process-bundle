@@ -228,6 +228,8 @@ class TransformerTaskTest extends TestCase
             'trim' => static fn (): TrimTransformer => new TrimTransformer(),
             // The mapping transformer uses the registry itself
             'mapping' => static function () use (&$registry): MappingTransformer {
+                \assert($registry instanceof TransformerRegistry);
+
                 return new MappingTransformer($registry, new NullLogger(), PropertyAccess::createPropertyAccessor());
             },
         ]));
