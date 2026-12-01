@@ -8,6 +8,24 @@ Upgrade Guide
 PHP 8.2 and Symfony 6.4 are no longer supported: upgrade to PHP 8.3 or later and to Symfony 7.4 or 8.x before
 installing v6.0 (Composer keeps the bundle on v5 otherwise).
 
+### Root of the configuration
+
+The root key of the configuration is renamed from `clever_age_process` to `cleverage_process`, like the other
+`cleverage_*` names of the bundle. The former key is no longer recognized: `cache:clear` fails with
+`There is no extension able to load the configuration for "clever_age_process" (in "<file>")…`. Find every use of the
+former key (YAML files, including the processes of `config/packages/process/` and the `when@<env>` sections, PHP and
+XML configuration, kernel):
+
+```bash
+grep -rn 'clever_age_process' config/ src/
+```
+
+and rename it to `cleverage_process`: the YAML key (`cleverage_process:`),
+`$container->extension('cleverage_process', [...])` in a PHP configuration, whose generated config builder is
+`Symfony\Config\CleverageProcessConfig` (instead of `CleverAgeProcessConfig`). The name of the file created by the
+Flex recipe (`config/packages/clever_age_process.yaml`) is free, you can rename it `cleverage_process.yaml`.
+`config:dump-reference cleverage_process` gives the reference of the configuration.
+
 ### Typed class constants
 
 The class constants of the bundle are typed. A class extending a class of the bundle and redeclaring one of its

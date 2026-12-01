@@ -5,7 +5,7 @@ YAML Configuration
 ------------------
 
 ```yaml
-clever_age_process:
+cleverage_process:
     default_error_strategy: <stop|skip>
     logs:
         success_level: <emergency|alert|critical|error|warning|notice|info|debug>

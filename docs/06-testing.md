@@ -125,8 +125,8 @@ the process fails as soon as it starts. Its `logs.store_in_database: false` opti
 logs, not of the executions.
 
 ```yaml
-# config/packages/test/clever_age_process.yaml
-clever_age_process:
+# config/packages/test/cleverage_process.yaml
+cleverage_process:
     configurations:
         test.app.vat:
             entry_point: transform

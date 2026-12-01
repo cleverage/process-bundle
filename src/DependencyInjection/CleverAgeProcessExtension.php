@@ -38,6 +38,12 @@ use Symfony\Component\DependencyInjection\Reference;
  */
 class CleverAgeProcessExtension extends Extension
 {
+    #[\Override]
+    public function getAlias(): string
+    {
+        return 'cleverage_process';
+    }
+
     public function load(array $configs, ContainerBuilder $container): void
     {
         // Get the path of the service folder wherever the bundle is installed

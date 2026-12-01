@@ -61,11 +61,11 @@ Configuration
 Processes are usually defined in a `config/packages/process/` subfolder, imported from the bundle configuration file:
 
 ```yaml
-# config/packages/clever_age_process.yaml
+# config/packages/cleverage_process.yaml
 imports:
     - { resource: process/ }
 
-clever_age_process:
+cleverage_process:
     default_error_strategy: stop
 ```
 
@@ -108,7 +108,7 @@ Here is a minimal CSV-to-CSV workflow built only with tasks shipped with the bun
 
 ```yaml
 # config/packages/process/app/file_import.yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.file_import:
             description: 'Prepare the products CSV file'

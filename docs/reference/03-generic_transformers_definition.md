@@ -9,7 +9,7 @@ YAML Configuration
 ------------------
 
 ```yaml
-clever_age_process:
+cleverage_process:
     generic_transformers:
         <transformer_code>:
             contextual_options:
@@ -46,7 +46,7 @@ Example
 -------
 
 ```yaml
-clever_age_process:
+cleverage_process:
     generic_transformers:
         app_slug_prefix:
             contextual_options:

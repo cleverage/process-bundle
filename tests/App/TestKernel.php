@@ -108,7 +108,7 @@ final class TestKernel extends Kernel
                 ],
             ];
         }
-        $container->extension('clever_age_process', [
+        $container->extension('cleverage_process', [
             'configurations' => $flushableEndPoints + [
                 'test.every_task' => ['tasks' => $tasks],
                 'test.run' => [

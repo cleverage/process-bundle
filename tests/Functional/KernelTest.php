@@ -22,7 +22,9 @@ use CleverAge\ProcessBundle\Tests\App\TestKernel;
 use CleverAge\ProcessBundle\Transformer\TransformerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * The bundle in an application (see TestKernel): the container compiles, the tasks and transformers are resolved with
@@ -107,6 +109,15 @@ class KernelTest extends KernelTestCase
         self::assertInstanceOf(ProcessManager::class, $processManager);
 
         self::assertSame($expected, $processManager->execute('test.flushable_end_point.'.$name));
+    }
+
+    public function testConfigurationReferenceIsDumpedUnderItsRoot(): void
+    {
+        $command = (new Application(self::bootKernel()))->find('config:dump-reference');
+        $tester = new CommandTester($command);
+
+        self::assertSame(0, $tester->execute(['name' => 'cleverage_process']));
+        self::assertStringStartsWith("# Default configuration for extension with alias: \"cleverage_process\"\ncleverage_process:\n", $tester->getDisplay());
     }
 
     protected static function getKernelClass(): string
