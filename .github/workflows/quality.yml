@@ -45,7 +45,7 @@ jobs:
       - name: Install PHP with extensions
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           coverage: none
           tools: composer:v2
       - name: Install Composer dependencies (locked)
@@ -63,6 +63,8 @@ jobs:
       - name: Install PHP with extensions
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
+          # PHP-CS-Fixer does not support PHP 8.6 yet (it refuses to run on it): stay on 8.5 until a release supports
+          # it, see https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/pull/9954
           php-version: '8.5'
           coverage: none
           tools: composer:v2
@@ -81,7 +83,7 @@ jobs:
       - name: Install PHP with extensions
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           coverage: none
           tools: composer:v2
       - name: Install Composer dependencies (locked)
