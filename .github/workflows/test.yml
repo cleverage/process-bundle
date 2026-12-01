@@ -30,17 +30,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Lowest versions allowed by composer.json, on the lowest supported PHP version
-          - { php-version: '8.2', dependencies: lowest, symfony-require: '' }
+          # Lowest versions allowed by composer.json, on the lowest and the highest supported PHP versions (the old
+          # versions of a dependency may trigger deprecations of the recent PHP versions)
+          - { php-version: '8.3', dependencies: lowest, symfony-require: '' }
+          - { php-version: '8.5', dependencies: lowest, symfony-require: '' }
           # Highest versions, for each supported Symfony version (8.x requires PHP 8.4)
-          - { php-version: '8.2', dependencies: highest, symfony-require: 6.4.* }
-          - { php-version: '8.2', dependencies: highest, symfony-require: 7.4.* }
-          - { php-version: '8.3', dependencies: highest, symfony-require: 6.4.* }
           - { php-version: '8.3', dependencies: highest, symfony-require: 7.4.* }
-          - { php-version: '8.4', dependencies: highest, symfony-require: 6.4.* }
           - { php-version: '8.4', dependencies: highest, symfony-require: 7.4.* }
           - { php-version: '8.4', dependencies: highest, symfony-require: 8.* }
-          - { php-version: '8.5', dependencies: highest, symfony-require: 6.4.* }
           - { php-version: '8.5', dependencies: highest, symfony-require: 7.4.* }
           - { php-version: '8.5', dependencies: highest, symfony-require: 8.* }
     steps:

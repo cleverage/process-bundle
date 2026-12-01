@@ -134,10 +134,10 @@ class ProcessManagerInitializationTest extends TestCase
             $this->executedTasks[] = $taskCode;
         };
 
-        $entryTask = new class($recorder, $skipBeforeBadTask) implements TaskInterface {
+        $entryTask = new readonly class($recorder, $skipBeforeBadTask) implements TaskInterface {
             public function __construct(
-                private readonly \Closure $recorder,
-                private readonly bool $skip,
+                private \Closure $recorder,
+                private bool $skip,
             ) {
             }
 
@@ -149,10 +149,10 @@ class ProcessManagerInitializationTest extends TestCase
             }
         };
 
-        $badTask = new class($recorder, $failInitialization) implements InitializableTaskInterface {
+        $badTask = new readonly class($recorder, $failInitialization) implements InitializableTaskInterface {
             public function __construct(
-                private readonly \Closure $recorder,
-                private readonly bool $fail,
+                private \Closure $recorder,
+                private bool $fail,
             ) {
             }
 

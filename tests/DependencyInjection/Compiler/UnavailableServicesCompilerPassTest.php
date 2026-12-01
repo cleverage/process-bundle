@@ -44,7 +44,7 @@ use Symfony\Component\Process\Process;
 #[UsesClass(DenormalizeTransformer::class)]
 class UnavailableServicesCompilerPassTest extends TestCase
 {
-    private const SERIALIZER_TASKS = [NormalizerTask::class, DenormalizerTask::class, SerializerTask::class, DeserializerTask::class];
+    private const array SERIALIZER_TASKS = [NormalizerTask::class, DenormalizerTask::class, SerializerTask::class, DeserializerTask::class];
 
     public function testServicesAreKeptWhenTheirDependenciesAreAvailable(): void
     {

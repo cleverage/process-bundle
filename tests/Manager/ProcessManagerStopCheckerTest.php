@@ -139,11 +139,11 @@ class ProcessManagerStopCheckerTest extends TestCase
      */
     private function createChecker(\Closure $shouldStop): ProcessStopCheckerInterface
     {
-        return new class($shouldStop) implements ProcessStopCheckerInterface {
+        return new readonly class($shouldStop) implements ProcessStopCheckerInterface {
             /**
              * @param \Closure(ProcessState): bool $shouldStop
              */
-            public function __construct(private readonly \Closure $shouldStop)
+            public function __construct(private \Closure $shouldStop)
             {
             }
 
@@ -159,13 +159,13 @@ class ProcessManagerStopCheckerTest extends TestCase
      */
     private function createProcessManager(array $stopCheckers): ProcessManager
     {
-        $recordTask = new class(function (mixed $input): void {
+        $recordTask = new readonly class(function (mixed $input): void {
             $this->recorded[] = $input;
         }) implements TaskInterface {
             /**
              * @param \Closure(mixed): void $record
              */
-            public function __construct(private readonly \Closure $record)
+            public function __construct(private \Closure $record)
             {
             }
 

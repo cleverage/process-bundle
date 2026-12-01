@@ -26,7 +26,7 @@ use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
  */
 class CheckSerializerCompilerPass implements CompilerPassInterface
 {
-    final public const MSG = 'The Symfony serializer component do not seem enabled, consider toggling framework.serializer.enable (see https://symfony.com/doc/current/reference/configuration/framework.html#reference-serializer-enabled)';
+    final public const string MSG = 'The Symfony serializer component do not seem enabled, consider toggling framework.serializer.enable (see https://symfony.com/doc/current/reference/configuration/framework.html#reference-serializer-enabled)';
 
     public function __construct()
     {

@@ -26,7 +26,7 @@ use Symfony\Component\Process\Process;
  */
 class SubprocessInstance
 {
-    final public const OPTION_JSON_BUFFERING = 'json-buffering';
+    final public const string OPTION_JSON_BUFFERING = 'json-buffering';
 
     protected Process $process;
 

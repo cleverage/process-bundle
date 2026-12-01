@@ -37,10 +37,10 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 class ProcessLauncherTask extends AbstractConfigurableTask implements FlushableTaskInterface, IterableTaskInterface, FinalizableTaskInterface
 {
     /** Seconds given to the sub-processes to stop after SIGTERM, before SIGKILL */
-    protected const STOP_TIMEOUT = 5;
+    protected const int STOP_TIMEOUT = 5;
 
     /** The value of SIGTERM, whose constant is defined by the pcntl extension */
-    private const SIGTERM = 15;
+    private const int SIGTERM = 15;
 
     /**
      * @var SubprocessInstance[]

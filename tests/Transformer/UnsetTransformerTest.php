@@ -28,7 +28,7 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 #[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\Regex::class)]
 class UnsetTransformerTest extends TestCase
 {
-    private const INPUT = [
+    private const array INPUT = [
         'other' => 1,
         'to_unset' => 1,
         'to_test' => 2,

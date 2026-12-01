@@ -24,9 +24,9 @@ use Psr\Log\LogLevel;
  */
 class TaskConfiguration
 {
-    final public const STRATEGY_SKIP = 'skip';
+    final public const string STRATEGY_SKIP = 'skip';
 
-    final public const STRATEGY_STOP = 'stop';
+    final public const string STRATEGY_STOP = 'stop';
 
     protected ?TaskInterface $task = null;
 

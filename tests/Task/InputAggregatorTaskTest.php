@@ -35,7 +35,7 @@ use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessState::class)]
 class InputAggregatorTaskTest extends TestCase
 {
-    private const INPUT_CODES = ['branch_a' => 'a', 'branch_b' => 'b'];
+    private const array INPUT_CODES = ['branch_a' => 'a', 'branch_b' => 'b'];
 
     public function testTaskIsSkippedUntilEveryInputIsReceived(): void
     {

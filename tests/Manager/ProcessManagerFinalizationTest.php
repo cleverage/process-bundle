@@ -100,9 +100,9 @@ class ProcessManagerFinalizationTest extends TestCase
             }
         });
         // Runs the given sub-process, as the process_executor task
-        $this->container->set('test.sub_process', new class($this) implements TaskInterface {
+        $this->container->set('test.sub_process', new readonly class($this) implements TaskInterface {
             public function __construct(
-                private readonly ProcessManagerFinalizationTest $test,
+                private ProcessManagerFinalizationTest $test,
             ) {
             }
 
@@ -334,13 +334,13 @@ class ProcessManagerFinalizationTest extends TestCase
         bool $failInitialization = false,
         bool $failExecution = false,
     ): TaskInterface {
-        return new class($this, $code, $failFinalization, $failInitialization, $failExecution) implements InitializableTaskInterface, FinalizableTaskInterface {
+        return new readonly class($this, $code, $failFinalization, $failInitialization, $failExecution) implements InitializableTaskInterface, FinalizableTaskInterface {
             public function __construct(
-                private readonly ProcessManagerFinalizationTest $test,
-                private readonly string $code,
-                private readonly bool $failFinalization,
-                private readonly bool $failInitialization,
-                private readonly bool $failExecution,
+                private ProcessManagerFinalizationTest $test,
+                private string $code,
+                private bool $failFinalization,
+                private bool $failInitialization,
+                private bool $failExecution,
             ) {
             }
 

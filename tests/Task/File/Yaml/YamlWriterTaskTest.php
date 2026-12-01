@@ -37,7 +37,7 @@ use Symfony\Component\Yaml\Yaml;
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessState::class)]
 class YamlWriterTaskTest extends TestCase
 {
-    private const DATA = [
+    private const array DATA = [
         'foo' => [
             'name' => 'Foo',
             'tags' => ['a', 'b'],

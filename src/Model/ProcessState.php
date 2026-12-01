@@ -26,20 +26,20 @@ use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
  */
 class ProcessState
 {
-    final public const STATUS = [
+    final public const array STATUS = [
         self::STATUS_NEW,
         self::STATUS_PENDING,
         self::STATUS_PROCESSING,
         self::STATUS_RESOLVED,
     ];
 
-    final public const STATUS_NEW = 'new';
+    final public const string STATUS_NEW = 'new';
 
-    final public const STATUS_PENDING = 'pending';
+    final public const string STATUS_PENDING = 'pending';
 
-    final public const STATUS_PROCESSING = 'processing';
+    final public const string STATUS_PROCESSING = 'processing';
 
-    final public const STATUS_RESOLVED = 'resolved';
+    final public const string STATUS_RESOLVED = 'resolved';
 
     protected TaskConfiguration $taskConfiguration;
 

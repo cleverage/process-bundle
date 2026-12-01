@@ -22,11 +22,11 @@ use Symfony\Contracts\EventDispatcher\Event;
  */
 class ProcessEvent extends Event
 {
-    final public const EVENT_PROCESS_STARTED = 'cleverage_process.start';
+    final public const string EVENT_PROCESS_STARTED = 'cleverage_process.start';
 
-    final public const EVENT_PROCESS_ENDED = 'cleverage_process.end';
+    final public const string EVENT_PROCESS_ENDED = 'cleverage_process.end';
 
-    final public const EVENT_PROCESS_FAILED = 'cleverage_process.fail';
+    final public const string EVENT_PROCESS_FAILED = 'cleverage_process.fail';
 
     /**
      * @param array<string, mixed> $processContext

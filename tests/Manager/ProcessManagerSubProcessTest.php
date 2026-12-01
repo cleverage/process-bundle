@@ -73,9 +73,9 @@ class ProcessManagerSubProcessTest extends TestCase
         $container->set('test.child_aggregate', new AggregateIterableTask());
         $container->set('test.batch', new SimpleBatchTask());
         // Runs the given sub-process and forwards its input, as the process_executor task
-        $container->set('test.sub_process', new class($this) implements TaskInterface {
+        $container->set('test.sub_process', new readonly class($this) implements TaskInterface {
             public function __construct(
-                private readonly ProcessManagerSubProcessTest $test,
+                private ProcessManagerSubProcessTest $test,
             ) {
             }
 
@@ -85,9 +85,9 @@ class ProcessManagerSubProcessTest extends TestCase
                 $state->setOutput($state->getInput());
             }
         });
-        $container->set('test.record', new class($this) implements TaskInterface {
+        $container->set('test.record', new readonly class($this) implements TaskInterface {
             public function __construct(
-                private readonly ProcessManagerSubProcessTest $test,
+                private ProcessManagerSubProcessTest $test,
             ) {
             }
 

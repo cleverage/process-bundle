@@ -27,10 +27,7 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
  */
 class GroupByAggregateIterableTask extends AbstractConfigurableTask implements BlockingTaskInterface
 {
-    /**
-     * @var string
-     */
-    final public const GROUP_BY_OPTION = 'group_by_accessors';
+    final public const string GROUP_BY_OPTION = 'group_by_accessors';
 
     /**
      * @var array<mixed>

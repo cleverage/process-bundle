@@ -550,12 +550,12 @@ class ProcessManagerFlowTest extends TestCase
                     return true;
                 }
             },
-            'flushable' => new class($execute, $record, $code, $options['stop_on_flush'] ?? false) implements FlushableTaskInterface {
+            'flushable' => new readonly class($execute, $record, $code, $options['stop_on_flush'] ?? false) implements FlushableTaskInterface {
                 public function __construct(
-                    private readonly \Closure $execute,
-                    private readonly \Closure $record,
-                    private readonly string $code,
-                    private readonly bool $stopOnFlush,
+                    private \Closure $execute,
+                    private \Closure $record,
+                    private string $code,
+                    private bool $stopOnFlush,
                 ) {
                 }
 
@@ -601,8 +601,8 @@ class ProcessManagerFlowTest extends TestCase
                 }
             },
             // Its initialization fails, not its executions
-            'failed_initialization' => new class($execute) implements InitializableTaskInterface {
-                public function __construct(private readonly \Closure $execute)
+            'failed_initialization' => new readonly class($execute) implements InitializableTaskInterface {
+                public function __construct(private \Closure $execute)
                 {
                 }
 
@@ -616,8 +616,8 @@ class ProcessManagerFlowTest extends TestCase
                     ($this->execute)($state);
                 }
             },
-            default => new class($execute) implements TaskInterface {
-                public function __construct(private readonly \Closure $execute)
+            default => new readonly class($execute) implements TaskInterface {
+                public function __construct(private \Closure $execute)
                 {
                 }
 

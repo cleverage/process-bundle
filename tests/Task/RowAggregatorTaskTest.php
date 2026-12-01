@@ -36,7 +36,7 @@ use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessState::class)]
 class RowAggregatorTaskTest extends TestCase
 {
-    private const OPTIONS = [
+    private const array OPTIONS = [
         'aggregate_by' => 'order_id',
         'aggregate_columns' => ['product', 'qty'],
         'aggregation_key' => 'lines',
