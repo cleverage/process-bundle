@@ -41,7 +41,7 @@ class Configuration implements ConfigurationInterface
     ];
 
     public function __construct(
-        protected string $root = 'clever_age_process',
+        protected string $root = 'cleverage_process',
     ) {
     }
 

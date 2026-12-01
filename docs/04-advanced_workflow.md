@@ -79,7 +79,7 @@ reader is iterable, the transformer is executed once for each line, and the writ
 outputs the file path only once, at the end, to the `log` task.
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.csv_copy:
             tasks:
@@ -179,7 +179,7 @@ values are not inherited: pass them explicitly with the `context` option (placeh
 forward the parent context).
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.import_all:
             tasks:

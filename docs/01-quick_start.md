@@ -32,7 +32,7 @@ composer require cleverage/process-bundle
 
 With [Symfony Flex](https://symfony.com/doc/current/setup/flex.html), the
 [recipe](https://github.com/symfony/recipes-contrib/tree/main/cleverage/process-bundle) registers the bundle and creates:
-- `config/packages/clever_age_process.yaml`: the [global configuration](#global-configuration), which imports the
+- `config/packages/cleverage_process.yaml`: the [global configuration](#global-configuration), which imports the
   `config/packages/process/` directory,
 - `config/packages/process/`: the directory of your processes, one file per process (see
   [process definition](reference/01-process_definition.md)).
@@ -52,14 +52,15 @@ Without Flex, add the following line to `config/bundles.php`:
 CleverAge\ProcessBundle\CleverAgeProcessBundle::class => ['all' => true],
 ```
 
-Then create the `config/packages/process/` directory and the configuration that imports it:
+Then create the `config/packages/process/` directory and the configuration that imports it (the name of the file is
+free, only the `cleverage_process` root key matters):
 
 ```yaml
-# config/packages/clever_age_process.yaml
+# config/packages/cleverage_process.yaml
 imports:
     - { resource: process/ }
 
-clever_age_process:
+cleverage_process:
     default_error_strategy: stop
 ```
 
@@ -96,7 +97,7 @@ these tasks or transformers fails with an explicit message giving the package or
 
 ## Global configuration
 
-You can use `./bin/console config:dump-reference clever_age_process` to have a summary of current configuration.
+You can use `./bin/console config:dump-reference cleverage_process` to have a summary of current configuration.
 
 The configuration has four root keys:
 - `configurations`: your processes (see [process definition](reference/01-process_definition.md))
@@ -110,8 +111,8 @@ The configuration has four root keys:
 We recommend keeping the `stop` default, and then specify task by task which one can be skipped:
 
 ```yaml
-# config/packages/clever_age_process.yaml
-clever_age_process:
+# config/packages/cleverage_process.yaml
+cleverage_process:
     default_error_strategy: stop
 ```
 
@@ -153,10 +154,10 @@ its definitions. The `monolog.logger` tags bind injected loggers to the bundle c
 
 Most of the work is done through the bundle configuration. 
 
-Under `clever_age_process.configurations` you can add processes, and for each process define a set of `tasks`.
+Under `cleverage_process.configurations` you can add processes, and for each process define a set of `tasks`.
 The most basic configuration for a process is:
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         <process_name>:
             tasks: []
@@ -185,12 +186,12 @@ purpose!)
 The debug task only dumps its input if the Symfony VarDumper component is installed (otherwise it silently does
 nothing): `composer require --dev symfony/var-dumper`.
 
-Put this configuration in any file loaded by Symfony, e.g. `config/packages/clever_age_process.yaml`, or one file per
+Put this configuration in any file loaded by Symfony, e.g. `config/packages/cleverage_process.yaml`, or one file per
 process in a `config/packages/process/` folder imported with `imports: [{ resource: process/ }]` (see
 [common setup](cookbooks/01-common_setup.md#configuration)).
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         project_prefix.process_name:
             tasks:

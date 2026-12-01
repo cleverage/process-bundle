@@ -29,6 +29,14 @@ class ConfigurationTest extends TestCase
 {
     use IgnoreDeprecationsTrait;
 
+    public function testRootIsTheAliasOfTheExtension(): void
+    {
+        $tree = (new Configuration())->getConfigTreeBuilder()->buildTree();
+
+        self::assertSame('cleverage_process', $tree->getName());
+        self::assertSame((new CleverAgeProcessExtension())->getAlias(), $tree->getName());
+    }
+
     public function testLogLevelsDefaults(): void
     {
         $config = $this->process(['configurations' => ['test.process' => ['tasks' => []]]]);
@@ -90,7 +98,7 @@ class ConfigurationTest extends TestCase
         }
 
         self::assertSame(
-            ['Since cleverage/process-bundle 5.4: The "service" option of the task "clever_age_process.configurations.test.process.tasks.by_service" is deprecated, reference the task by its code instead ("task: <code>", given on the reference page of each task; give a code to your own tasks with #[AsTask] or a "cleverage.task" tag). It will be removed in v6.0.'],
+            ['Since cleverage/process-bundle 5.4: The "service" option of the task "cleverage_process.configurations.test.process.tasks.by_service" is deprecated, reference the task by its code instead ("task: <code>", given on the reference page of each task; give a code to your own tasks with #[AsTask] or a "cleverage.task" tag). It will be removed in v6.0.'],
             $deprecations
         );
     }
@@ -114,7 +122,7 @@ class ConfigurationTest extends TestCase
         }
 
         self::assertSame(
-            ['Since cleverage/process-bundle 5.4: The "errors" option of the task "clever_age_process.configurations.test.process.tasks.with_errors" is deprecated, use "error_outputs" instead. It will be removed in v6.0.'],
+            ['Since cleverage/process-bundle 5.4: The "errors" option of the task "cleverage_process.configurations.test.process.tasks.with_errors" is deprecated, use "error_outputs" instead. It will be removed in v6.0.'],
             $deprecations
         );
         self::assertSame(['error'], $config['configurations']['test.process']['tasks']['with_errors']['errors']);
@@ -256,7 +264,7 @@ class ConfigurationTest extends TestCase
         self::assertTrue($config['configurations']['test.exclusive']['exclusive']);
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('Invalid type for path "clever_age_process.configurations.test.process.exclusive". Expected "bool"');
+        $this->expectExceptionMessage('Invalid type for path "cleverage_process.configurations.test.process.exclusive". Expected "bool"');
         $this->process(['configurations' => ['test.process' => ['exclusive' => 'yes', 'tasks' => []]]]);
     }
 
@@ -279,7 +287,7 @@ class ConfigurationTest extends TestCase
     public function testPublicMustBeABoolean(): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('Invalid type for path "clever_age_process.configurations.test.process.public". Expected "bool", but got "string".');
+        $this->expectExceptionMessage('Invalid type for path "cleverage_process.configurations.test.process.public". Expected "bool", but got "string".');
 
         $this->process(['configurations' => ['test.process' => ['public' => 'no', 'tasks' => []]]]);
     }
