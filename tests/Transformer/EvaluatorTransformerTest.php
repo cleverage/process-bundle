@@ -15,6 +15,7 @@ namespace CleverAge\ProcessBundle\Tests\Transformer;
 
 use CleverAge\ProcessBundle\Transformer\EvaluatorTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use Symfony\Component\ExpressionLanguage\ParsedExpression;
@@ -68,7 +69,6 @@ class EvaluatorTransformerTest extends TestCase
         yield 'ternary' => ['value ? "yes" : "no"', ['value' => false], 'no'];
         yield 'array access' => ['item["name"]', ['item' => ['name' => 'foo']], 'foo'];
         yield 'constant expression with empty input' => ['1 + 1', [], 2];
-        yield 'built-in function' => ['constant("PHP_INT_MAX")', [], \PHP_INT_MAX];
     }
 
     /**
@@ -80,6 +80,17 @@ class EvaluatorTransformerTest extends TestCase
         $transformer = new EvaluatorTransformer();
 
         self::assertSame($expected, $transformer->transform($value, $this->resolveOptions($transformer, ['expression' => $expression])));
+    }
+
+    /**
+     * The built-in "constant()" function is deprecated since symfony/expression-language 8.2.
+     */
+    #[IgnoreDeprecations]
+    public function testBuiltInFunction(): void
+    {
+        $transformer = new EvaluatorTransformer();
+
+        self::assertSame(\PHP_INT_MAX, $transformer->transform([], $this->resolveOptions($transformer, ['expression' => 'constant("PHP_INT_MAX")'])));
     }
 
     public function testUndeclaredVariableThrowsWhenOptionsAreResolved(): void
