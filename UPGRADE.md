@@ -11,9 +11,12 @@ installing v6.0 (Composer keeps the bundle on v5 otherwise).
 ### Typed class constants
 
 The class constants of the bundle are typed. A class extending a class of the bundle and redeclaring one of its
-protected constants (`ProcessHelpCommand::CHAR_*`, `ProcessManager::EXECUTE_*`, `ProcessLauncherTask::STOP_TIMEOUT`,
-`ArrayMergeTask::MERGE_FUNC`, `Configuration::LOG_LEVELS`...) must declare it with the same type
-(`protected const string CHAR_NODE = '●';`).
+protected constants must declare it with the same type:
+
+- `string`: `ProcessHelpCommand::CHAR_*` (`protected const string CHAR_NODE = '●';`);
+- `int`: `ProcessHelpCommand::BRANCH_SIZE` / `INDENT_SIZE`, `ProcessManager::EXECUTE_*`,
+  `ProcessLauncherTask::STOP_TIMEOUT` (`protected const int INDENT_SIZE = 2;`);
+- `array`: `ArrayMergeTask::MERGE_FUNC`, `Configuration::LOG_LEVELS`.
 
 ## v5.10
 

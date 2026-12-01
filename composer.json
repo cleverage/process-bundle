@@ -100,6 +100,7 @@
         "symfony/stopwatch": "^7.4|^8",
         "symfony/string": "^7.4|^8",
         "symfony/test-pack": "^1.1",
+        "symfony/translation-contracts": "^2.5.3|^3.4.2",
         "symfony/type-info": "^7.4|^8",
         "symfony/var-dumper": "^7.4|^8",
         "symfony/var-exporter": "^7.4|^8"
