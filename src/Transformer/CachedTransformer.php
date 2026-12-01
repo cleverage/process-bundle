@@ -28,7 +28,7 @@ class CachedTransformer implements ConfigurableTransformerInterface
 {
     use TransformerTrait;
 
-    final public const CACHE_SEPARATOR = '|';
+    final public const string CACHE_SEPARATOR = '|';
 
     public function __construct(
         TransformerRegistry $transformerRegistry,

@@ -37,7 +37,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessState::class)]
 class XmlStreamReaderTaskTest extends TestCase
 {
-    private const CATALOG = <<<'XML'
+    private const string CATALOG = <<<'XML'
         <?xml version="1.0" encoding="UTF-8"?>
         <catalog xmlns:g="http://example.com/g">
             <product id="1">

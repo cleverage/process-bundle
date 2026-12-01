@@ -43,27 +43,27 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: 'cleverage:process:help', description: 'Describe a process', )]
 class ProcessHelpCommand extends Command
 {
-    protected const CHAR_DOWN = '│';
+    protected const string CHAR_DOWN = '│';
 
-    protected const CHAR_MERGE = '┘';
+    protected const string CHAR_MERGE = '┘';
 
-    protected const CHAR_MULTIMERGE = '┴─';
+    protected const string CHAR_MULTIMERGE = '┴─';
 
-    protected const CHAR_JUMP = '┿─';
+    protected const string CHAR_JUMP = '┿─';
 
-    protected const CHAR_HORIZ = '──';
+    protected const string CHAR_HORIZ = '──';
 
-    protected const CHAR_MULTIEXPAND = '┬─';
+    protected const string CHAR_MULTIEXPAND = '┬─';
 
-    protected const CHAR_EXPAND = '┐';
+    protected const string CHAR_EXPAND = '┐';
 
-    protected const CHAR_RECEIVE = '├─';
+    protected const string CHAR_RECEIVE = '├─';
 
-    protected const CHAR_NODE = '■';
+    protected const string CHAR_NODE = '■';
 
-    protected const BRANCH_SIZE = 2;
+    protected const int BRANCH_SIZE = 2;
 
-    protected const INDENT_SIZE = 4;
+    protected const int INDENT_SIZE = 4;
 
     protected TaskRegistryInterface $taskRegistry;
 

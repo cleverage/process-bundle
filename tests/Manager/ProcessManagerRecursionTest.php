@@ -126,9 +126,9 @@ class ProcessManagerRecursionTest extends TestCase
         );
 
         // Executes the given process while recursions are allowed, outputs the number of nested executions
-        $container->set('test.recurse', new class($this) implements TaskInterface {
+        $container->set('test.recurse', new readonly class($this) implements TaskInterface {
             public function __construct(
-                private readonly ProcessManagerRecursionTest $test,
+                private ProcessManagerRecursionTest $test,
             ) {
             }
 

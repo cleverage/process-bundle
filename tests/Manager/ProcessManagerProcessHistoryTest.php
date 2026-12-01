@@ -84,9 +84,9 @@ class ProcessManagerProcessHistoryTest extends TestCase
             }
         });
         // Runs a failing sub-process and goes on, as the process_executor task with the skip error strategy
-        $this->container->set('test.sub_process', new class($this) implements TaskInterface {
+        $this->container->set('test.sub_process', new readonly class($this) implements TaskInterface {
             public function __construct(
-                private readonly ProcessManagerProcessHistoryTest $test,
+                private ProcessManagerProcessHistoryTest $test,
             ) {
             }
 
@@ -174,9 +174,9 @@ class ProcessManagerProcessHistoryTest extends TestCase
 
     public function testResetForgetsTheCurrentExecution(): void
     {
-        $this->container->set('test.reset', new class($this) implements TaskInterface {
+        $this->container->set('test.reset', new readonly class($this) implements TaskInterface {
             public function __construct(
-                private readonly ProcessManagerProcessHistoryTest $test,
+                private ProcessManagerProcessHistoryTest $test,
             ) {
             }
 

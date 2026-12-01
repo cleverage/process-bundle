@@ -84,11 +84,9 @@ final class TestKernel extends Kernel
             'handle_all_throwables' => true,
             'php_errors' => ['log' => true],
             'validation' => ['email_validation_mode' => 'html5'],
-        ]);
-        if (Kernel::VERSION_ID >= 70300) {
             // Not setting it is deprecated since Symfony 7.3: its default value changes in 8.0
-            $container->extension('framework', ['property_info' => ['with_constructor_extractor' => true]]);
-        }
+            'property_info' => ['with_constructor_extractor' => true],
+        ]);
 
         $tasks = [];
         foreach (self::getTaskCodes() as $code) {

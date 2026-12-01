@@ -26,8 +26,8 @@ $fileHeaderComment = <<<'EOF'
 
 return (new PhpCsFixer\Config())
     ->setRules([
-        '@PHP8x2Migration' => true,
-        '@PHPUnit10x0Migration:risky' => true,
+        '@PHP8x3Migration' => true,
+        '@PHPUnit11x0Migration:risky' => true,
         '@Symfony' => true,
         '@Symfony:risky' => true,
         'protected_to_private' => false,

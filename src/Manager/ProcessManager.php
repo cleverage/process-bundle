@@ -51,17 +51,17 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 class ProcessManager implements ProcessManagerInterface, ResetInterface
 {
-    protected const EXECUTE_PROCESS = 1;
+    protected const int EXECUTE_PROCESS = 1;
 
-    protected const EXECUTE_PROCEED = 2;
+    protected const int EXECUTE_PROCEED = 2;
 
-    protected const EXECUTE_FLUSH = 4;
+    protected const int EXECUTE_FLUSH = 4;
 
     /** Prefix of the lock resource of an exclusive process, followed by its code */
-    final public const LOCK_PREFIX = 'cleverage_process.exclusive.';
+    final public const string LOCK_PREFIX = 'cleverage_process.exclusive.';
 
     /** TTL of the lock of an exclusive process (seconds), refreshed before the tasks */
-    final public const LOCK_TTL = 300;
+    final public const int LOCK_TTL = 300;
 
     /**
      * Indexed by task configuration (spl_object_id()): a sub-process may have a task with the same code.

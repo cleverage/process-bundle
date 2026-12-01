@@ -27,7 +27,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 class ArrayMergeTask extends AbstractConfigurableTask implements BlockingTaskInterface
 {
-    protected const MERGE_FUNC = ['array_merge', 'array_merge_recursive', 'array_replace', 'array_replace_recursive'];
+    protected const array MERGE_FUNC = ['array_merge', 'array_merge_recursive', 'array_replace', 'array_replace_recursive'];
 
     /**
      * @var array<mixed>

@@ -194,7 +194,7 @@ class ProcessManagerExclusiveTest extends TestCase
 
     private function createProcessManager(?LockFactory $lockFactory): ProcessManager
     {
-        $recordTask = new class(function (mixed $input): void {
+        $recordTask = new readonly class(function (mixed $input): void {
             $this->recorded[] = $input;
             if ($this->onRecord instanceof \Closure) {
                 ($this->onRecord)($input);
@@ -203,7 +203,7 @@ class ProcessManagerExclusiveTest extends TestCase
             /**
              * @param \Closure(mixed): void $record
              */
-            public function __construct(private readonly \Closure $record)
+            public function __construct(private \Closure $record)
             {
             }
 

@@ -40,11 +40,11 @@ use Symfony\Component\Yaml\Parser;
 #[AsCommand(name: 'cleverage:process:execute', description: 'Execute a process', )]
 class ExecuteProcessCommand extends Command
 {
-    final public const OUTPUT_STDOUT = '-';
+    final public const string OUTPUT_STDOUT = '-';
 
-    final public const OUTPUT_FORMAT_DUMP = 'dump';
+    final public const string OUTPUT_FORMAT_DUMP = 'dump';
 
-    final public const OUTPUT_FORMAT_JSON = 'json-stream';
+    final public const string OUTPUT_FORMAT_JSON = 'json-stream';
 
     public function __construct(
         protected ProcessManager $processManager,

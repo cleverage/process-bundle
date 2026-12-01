@@ -23,7 +23,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(ConvertValueTransformer::class)]
 class ConvertValueTransformerTest extends TestCase
 {
-    private const MAP = [
+    private const array MAP = [
         'TEXTE' => 'text',
         'NUMERIQUE' => 'number',
         1 => 'one',

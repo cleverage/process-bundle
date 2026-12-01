@@ -1,6 +1,20 @@
 Upgrade Guide
 =============
 
+## v6.0
+
+### PHP and Symfony versions
+
+PHP 8.2 and Symfony 6.4 are no longer supported: upgrade to PHP 8.3 or later and to Symfony 7.4 or 8.x before
+installing v6.0 (Composer keeps the bundle on v5 otherwise).
+
+### Typed class constants
+
+The class constants of the bundle are typed. A class extending a class of the bundle and redeclaring one of its
+protected constants (`ProcessHelpCommand::CHAR_*`, `ProcessManager::EXECUTE_*`, `ProcessLauncherTask::STOP_TIMEOUT`,
+`ArrayMergeTask::MERGE_FUNC`, `Configuration::LOG_LEVELS`...) must declare it with the same type
+(`protected const string CHAR_NODE = '●';`).
+
 ## v5.10
 
 ### Stop strategy and error branch ending on a stop

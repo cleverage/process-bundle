@@ -22,13 +22,13 @@ use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
  */
 class ProcessHistory implements \Stringable
 {
-    final public const STATE_STARTED = 'started';
+    final public const string STATE_STARTED = 'started';
 
-    final public const STATE_SUCCESS = 'success';
+    final public const string STATE_SUCCESS = 'success';
 
-    final public const STATE_FAILED = 'failed';
+    final public const string STATE_FAILED = 'failed';
 
-    final public const STATE_STOPPED = 'stopped';
+    final public const string STATE_STOPPED = 'stopped';
 
     protected float $id;
 

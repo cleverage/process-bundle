@@ -29,7 +29,7 @@ use Symfony\Component\Lock\LockFactory;
  */
 class Configuration implements ConfigurationInterface
 {
-    protected const LOG_LEVELS = [
+    protected const array LOG_LEVELS = [
         LogLevel::EMERGENCY,
         LogLevel::ALERT,
         LogLevel::CRITICAL,

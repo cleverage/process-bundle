@@ -1,6 +1,9 @@
 Latest
 ------
 
+## BC breaks
+* [#428](https://github.com/cleverage/process-bundle/issues/428) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later and Symfony 7.4 or 8.x are required. The class constants are typed. Update documentation, tests on PHPUnit 12.5 and 13.
+
 v5.10
 -----
 

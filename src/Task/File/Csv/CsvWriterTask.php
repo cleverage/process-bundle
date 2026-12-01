@@ -34,7 +34,7 @@ class CsvWriterTask extends AbstractCsvTask implements BlockingTaskInterface
      * First characters of a value interpreted as a formula by a spreadsheet application (as the CsvEncoder of the
      * Symfony Serializer).
      */
-    private const FORMULAS_START_CHARACTERS = ['=', '-', '+', '@', "\t", "\r", "\n"];
+    private const array FORMULAS_START_CHARACTERS = ['=', '-', '+', '@', "\t", "\r", "\n"];
 
     public function execute(ProcessState $state): void
     {
