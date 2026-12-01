@@ -72,7 +72,7 @@ class GenericTransformer implements ConfigurableTransformerInterface
 
         $initialOptions = $resolver->resolve($options);
         $this->contextualOptions = $initialOptions['contextual_options'];
-        $this->deprecatedContextualOptions = DeprecatedCodeAliases::create(array_keys($this->contextualOptions));
+        $this->deprecatedContextualOptions = DeprecatedCodeAliases::create(array_keys($this->contextualOptions ?? []));
         $transformers = $initialOptions['transformers'];
         if (\is_array($transformers)) {
             $transformers = $this->replaceFormerTransformerCodes($transformers);
