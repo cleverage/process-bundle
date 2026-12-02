@@ -26,6 +26,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(FolderBrowserTask::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(InputFolderBrowserTask::class)]
@@ -112,14 +113,29 @@ class FolderBrowserTaskTest extends TestCase
     }
 
     /**
-     * The input is concatenated to base_folder_path (without separator).
+     * A non-empty base_path is followed by a single separator, with or without a trailing slash.
      */
-    public function testInputFolderBrowserBaseFolderPath(): void
+    #[\PHPUnit\Framework\Attributes\TestWith(['/'])]
+    #[\PHPUnit\Framework\Attributes\TestWith([''])]
+    public function testInputFolderBrowserBasePath(string $trailingSlash): void
     {
         $task = new InputFolderBrowserTask(new NullLogger());
-        $state = $this->createState(['base_folder_path' => $this->tmpDir.'/']);
+        $state = $this->createState(['base_path' => $this->tmpDir.$trailingSlash]);
 
         self::assertSame([$this->tmpDir.'/dirB/b1.txt'], $this->iterate($task, $state, 'dirB'));
+    }
+
+    /**
+     * The former name of the option (before v6.0) is rejected.
+     */
+    public function testInputFolderBrowserRejectsFormerBaseFolderPathOption(): void
+    {
+        $task = new InputFolderBrowserTask(new NullLogger());
+
+        $this->expectException(UndefinedOptionsException::class);
+        $this->expectExceptionMessage('The option "base_folder_path" does not exist.');
+
+        $task->initialize($this->createState(['base_folder_path' => $this->tmpDir.'/']));
     }
 
     /**
@@ -131,7 +147,7 @@ class FolderBrowserTaskTest extends TestCase
 
         $this->expectException(InvalidOptionsException::class);
 
-        $task->initialize($this->createState(['base_folder_path' => ['a']]));
+        $task->initialize($this->createState(['base_path' => ['a']]));
     }
 
     /**

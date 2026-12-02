@@ -18,14 +18,14 @@ Underlying method is Symfony `Filesystem::dumpFile()` (parent directories are cr
 Possible outputs
 ----------------
 
-`string`: path of the written file (value of the `filename` option).
+`string`: path of the written file (value of the `file_path` option).
 
 Options
 -------
 
-| Code       | Type     | Required | Default | Description               |
-|------------|----------|:--------:|---------|---------------------------|
-| `filename` | `string` |  **X**   |         | Path of the file to write |
+| Code        | Type     | Required | Default | Description               |
+|-------------|----------|:--------:|---------|---------------------------|
+| `file_path` | `string` |  **X**   |         | Path of the file to write |
 
 Examples
 --------
@@ -35,7 +35,7 @@ Examples
 write_file:
   task: file_writer
   options:
-    filename: '%kernel.project_dir%/var/data/result.txt'
+    file_path: '%kernel.project_dir%/var/data/result.txt'
 ```
 
 Notes

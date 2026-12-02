@@ -130,12 +130,18 @@ class InputFileReaderTaskTest extends TestCase
         $this->read($task, $state, $input);
     }
 
-    public function testRejectsFilenameOption(): void
+    /**
+     * The file path comes from the input only: neither file_path nor its former name (before v6.0) is an option.
+     */
+    #[\PHPUnit\Framework\Attributes\TestWith(['file_path'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['filename'])]
+    public function testRejectsFilePathOption(string $option): void
     {
         $task = new InputFileReaderTask();
-        $state = $this->createState(['filename' => $this->tmpDir.'/a.txt']);
+        $state = $this->createState([$option => $this->tmpDir.'/a.txt']);
 
         $this->expectException(UndefinedOptionsException::class);
+        $this->expectExceptionMessage("The option \"{$option}\" does not exist.");
 
         $task->initialize($state);
     }

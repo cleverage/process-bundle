@@ -30,23 +30,23 @@ class LineReaderTask extends AbstractConfigurableTask implements IterableTaskInt
     public function execute(ProcessState $state): void
     {
         $options = $this->getOptions($state);
-        $filename = $options['filename'];
+        $filePath = $options['file_path'];
 
         if ($this->file instanceof \SplFileObject
-            && $this->file->getPathname() !== $filename) {
+            && $this->file->getPathname() !== $filePath) {
             $this->file = null;
         }
 
         if (!$this->file instanceof \SplFileObject) {
-            if (!file_exists($filename)) {
-                throw new UnexpectedValueException("File does not exist: '{$filename}'");
+            if (!file_exists($filePath)) {
+                throw new UnexpectedValueException("File does not exist: '{$filePath}'");
             }
 
-            if (!is_readable($filename)) {
-                throw new UnexpectedValueException("File is not readable: '{$filename}'");
+            if (!is_readable($filePath)) {
+                throw new UnexpectedValueException("File is not readable: '{$filePath}'");
             }
 
-            $this->file = new \SplFileObject($filename);
+            $this->file = new \SplFileObject($filePath);
             $this->file->setFlags(\SplFileObject::READ_AHEAD | \SplFileObject::SKIP_EMPTY);
             $this->file->rewind();
         }
@@ -73,7 +73,7 @@ class LineReaderTask extends AbstractConfigurableTask implements IterableTaskInt
 
     protected function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setRequired(['filename']);
-        $resolver->setAllowedTypes('filename', ['string']);
+        $resolver->setRequired(['file_path']);
+        $resolver->setAllowedTypes('file_path', ['string']);
     }
 }
