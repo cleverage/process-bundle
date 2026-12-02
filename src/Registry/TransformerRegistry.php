@@ -38,12 +38,9 @@ class TransformerRegistry implements TransformerRegistryInterface
 
     /**
      * @param ServiceProviderInterface<TransformerInterface> $locator
-     * @param array<string, string>                          $deprecatedCodes former name of the generic transformers
-     *                                                                        whose code has a dash => code (internal)
      */
     public function __construct(
         protected ServiceProviderInterface $locator,
-        private readonly array $deprecatedCodes = [],
     ) {
     }
 
@@ -69,18 +66,6 @@ class TransformerRegistry implements TransformerRegistryInterface
 
     public function getTransformer(string $code): TransformerInterface
     {
-        if (!$this->locator->has($code) && isset($this->deprecatedCodes[$code])) {
-            // @deprecated since 5.7, the former name will not be found in v6.0
-            trigger_deprecation(
-                'cleverage/process-bundle',
-                '5.7',
-                'Using the generic transformer "%s" by the name "%s", with underscores instead of dashes, is deprecated: use its code "%s". The dashes of the codes were replaced by underscores before 5.7, the former name will not be found in v6.0.',
-                $this->deprecatedCodes[$code],
-                $code,
-                $this->deprecatedCodes[$code],
-            );
-            $code = $this->deprecatedCodes[$code];
-        }
         if (!$this->locator->has($code)) {
             throw MissingTransformerException::create($code, $this->getTransformerCodes());
         }
@@ -98,6 +83,6 @@ class TransformerRegistry implements TransformerRegistryInterface
 
     public function hasTransformer(string $code): bool
     {
-        return $this->locator->has($code) || isset($this->deprecatedCodes[$code]);
+        return $this->locator->has($code);
     }
 }

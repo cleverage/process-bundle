@@ -50,7 +50,7 @@ defined twice, even in different files.
 
 The codes of the processes, of their tasks and of the generic transformers are kept as written, dashes included
 (`demo.x-y`). Before 5.7, their dashes were replaced by underscores (`demo.x_y`), but not those of the references to
-them: the former name still works, with a deprecation, until v6.0.
+them: the former name is no longer found since v6.0.
 
 **description**: optional string to describe a process. Displayed in process list and help. Should not be too long
 (~ one line). Default is empty.
@@ -105,12 +105,11 @@ The task codes referenced by the `entry_point` and the `end_point` of the proces
 reference throws an `InvalidProcessConfigurationException` naming the process, the unknown task and where it is
 referenced (e.g. `Unknown task 'missing' in the 'outputs' of the task 'read' (from process: app.import)`).
 
-Since 5.8, an unknown task reference is also deprecated when the container is compiled, so that it shows before the
-process is executed (`Since cleverage/process-bundle 5.8: The task "missing" in the "outputs" of the task "read" of
-the process "app.import" is not a task of this process...`): the container will not compile in v6.0. A reference given
-by an environment variable is only checked when the process is resolved.
+An unknown task reference also fails the container compilation, with the same exception, so that it shows before the
+process is executed. A reference given by an environment variable is only checked when the process is resolved.
 
-Such a process, as any process whose configuration is not valid, is left out of the lists of processes
+A process whose configuration is not valid when it is resolved (e.g. a reference given by an environment variable, or a
+task listed several times in the outputs) is left out of the lists of processes
 (`cleverage:process:list`, `ProcessConfigurationRegistryInterface::getProcessConfigurations()` used e.g. by the UI),
 with an error log on the `cleverage_process` channel, instead of making them fail.
 

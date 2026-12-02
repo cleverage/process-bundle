@@ -134,30 +134,10 @@ class TransformerRegistryTest extends TestCase
     }
 
     /**
-     * @return list<string>
+     * The former name of a generic transformer whose code has a dash (dashes replaced by underscores before 5.7) is no
+     * longer found.
      */
-    private function collectDeprecations(callable $callable): array
-    {
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $callable();
-        } finally {
-            restore_error_handler();
-        }
-
-        return $deprecations;
-    }
-
-    /**
-     * The former name of a generic transformer whose code has a dash (dashes replaced by underscores before 5.7) still
-     * works, with a deprecation.
-     */
-    public function testTheFormerNamesOfTheGenericTransformersAreDeprecated(): void
+    public function testTheFormerNamesOfTheGenericTransformersAreNotFound(): void
     {
         $transformer = new class implements TransformerInterface {
             public function transform(mixed $value, array $options = []): mixed
@@ -165,14 +145,13 @@ class TransformerRegistryTest extends TestCase
                 return $value;
             }
         };
-        $registry = new TransformerRegistry(new ServiceLocator(['to-upper' => static fn (): TransformerInterface => $transformer]), ['to_upper' => 'to-upper']);
+        $registry = new TransformerRegistry(new ServiceLocator(['to-upper' => static fn (): TransformerInterface => $transformer]));
 
         self::assertTrue($registry->hasTransformer('to-upper'));
-        self::assertTrue($registry->hasTransformer('to_upper'));
-        self::assertSame([], $this->collectDeprecations(static fn () => self::assertSame($transformer, $registry->getTransformer('to-upper'))));
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.7: Using the generic transformer "to-upper" by the name "to_upper", with underscores instead of dashes, is deprecated: use its code "to-upper". The dashes of the codes were replaced by underscores before 5.7, the former name will not be found in v6.0.'],
-            $this->collectDeprecations(static fn () => self::assertSame($transformer, $registry->getTransformer('to_upper')))
-        );
+        self::assertFalse($registry->hasTransformer('to_upper'));
+
+        $this->expectException(MissingTransformerException::class);
+
+        $registry->getTransformer('to_upper');
     }
 }

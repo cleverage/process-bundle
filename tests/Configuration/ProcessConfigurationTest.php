@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\Configuration;
 
-use CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases;
 use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
 use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
 use CleverAge\ProcessBundle\Exception\CircularProcessException;
@@ -30,7 +29,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProcessConfiguration::class)]
 #[UsesClass(TaskConfiguration::class)]
 #[UsesClass(ProcessConfigurationRegistry::class)]
-#[UsesClass(DeprecatedCodeAliases::class)]
 #[UsesClass(CircularProcessException::class)]
 class ProcessConfigurationTest extends TestCase
 {
@@ -180,7 +178,6 @@ class ProcessConfigurationTest extends TestCase
                     'description' => '',
                     'help' => '',
                     'outputs' => [],
-                    'errors' => [],
                     'error_outputs' => [],
                     'error_strategy' => null,
                     'log_level' => null,

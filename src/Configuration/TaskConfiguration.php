@@ -50,11 +50,6 @@ class TaskConfiguration
     protected bool $inErrorBranch = false;
 
     /**
-     * @deprecated since 5.4, not used, will be removed in v6.0
-     */
-    protected bool $logErrors;
-
-    /**
      * @param array<string, mixed> $options
      * @param list<string>         $outputs
      * @param list<string>         $errorOutputs
@@ -70,8 +65,6 @@ class TaskConfiguration
         protected string $errorStrategy = self::STRATEGY_SKIP,
         protected string $logLevel = LogLevel::CRITICAL,
     ) {
-        // @phpstan-ignore property.deprecated (kept for BC until v6.0)
-        $this->logErrors = LogLevel::DEBUG !== $logLevel;
     }
 
     public function getCode(): string
@@ -127,18 +120,6 @@ class TaskConfiguration
     public function getOutputs(): array
     {
         return $this->outputs;
-    }
-
-    /**
-     * @deprecated since 2.0.4, use getErrorOutputs() instead, will be removed in v6.0
-     *
-     * @return list<string>
-     */
-    public function getErrors(): array
-    {
-        trigger_deprecation('cleverage/process-bundle', '2.0.4', 'The "%s()" method is deprecated, use "getErrorOutputs()" instead.', __METHOD__);
-
-        return $this->getErrorOutputs();
     }
 
     /**

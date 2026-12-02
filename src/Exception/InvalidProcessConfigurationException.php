@@ -59,4 +59,17 @@ class InvalidProcessConfigurationException extends \UnexpectedValueException imp
 
         return new self("Unknown task '{$unknownTaskCode}' in {$holder} (from process: {$processCode})");
     }
+
+    /**
+     * A task code listed several times in the "outputs" or "error_outputs" of a task: it would be executed once per
+     * occurrence.
+     */
+    public static function createDuplicateTaskReference(
+        string $processCode,
+        string $key,
+        string $duplicateTaskCode,
+        string $taskCode,
+    ): self {
+        return new self("The task '{$duplicateTaskCode}' is listed several times in the '{$key}' of the task '{$taskCode}', list it once (from process: {$processCode})");
+    }
 }

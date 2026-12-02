@@ -16,6 +16,7 @@ namespace CleverAge\ProcessBundle\Tests\Registry;
 use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
 use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
 use CleverAge\ProcessBundle\Exception\InvalidProcessConfigurationException;
+use CleverAge\ProcessBundle\Exception\MissingProcessException;
 use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,7 +29,8 @@ use Psr\Log\AbstractLogger;
 #[UsesClass(\CleverAge\ProcessBundle\Exception\CircularProcessException::class)]
 #[UsesClass(ProcessConfiguration::class)]
 #[UsesClass(TaskConfiguration::class)]
-#[UsesClass(\CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases::class)]
+#[UsesClass(MissingProcessException::class)]
+#[UsesClass(\CleverAge\ProcessBundle\Configuration\DidYouMean::class)]
 class ProcessConfigurationRegistryTest extends TestCase
 {
     public function testTaskCodeNotResolvedAtCompileTimeThrows(): void
@@ -43,7 +45,7 @@ class ProcessConfigurationRegistryTest extends TestCase
                 'help' => '',
                 'public' => true,
                 'tasks' => [
-                    'my_task' => ['service' => null, 'task' => 'transformer', 'errors' => [], 'error_outputs' => []],
+                    'my_task' => ['service' => null, 'task' => 'transformer', 'error_outputs' => []],
                 ],
             ],
         ], 'stop');
@@ -71,7 +73,6 @@ class ProcessConfigurationRegistryTest extends TestCase
                         'description' => '',
                         'help' => '',
                         'outputs' => [],
-                        'errors' => [],
                         'error_outputs' => [],
                         'error_strategy' => null,
                         'log_level' => null,
@@ -104,11 +105,6 @@ class ProcessConfigurationRegistryTest extends TestCase
             [],
             ['read' => ['outputs' => ['write'], 'error_outputs' => ['missing']], 'write' => []],
             "Unknown task 'missing' in the 'error_outputs' of the task 'read' (from process: test.process)",
-        ];
-        yield 'deprecated errors' => [
-            [],
-            ['read' => ['errors' => ['missing']], 'write' => []],
-            "Unknown task 'missing' in the 'errors' of the task 'read' (from process: test.process)",
         ];
         yield 'entry_point' => [
             ['entry_point' => 'missing'],
@@ -219,7 +215,6 @@ class ProcessConfigurationRegistryTest extends TestCase
                 'description' => '',
                 'help' => '',
                 'outputs' => [],
-                'errors' => [],
                 'error_outputs' => [],
                 'error_strategy' => null,
                 'log_level' => null,
@@ -247,76 +242,52 @@ class ProcessConfigurationRegistryTest extends TestCase
     }
 
     /**
-     * The former names (dashes replaced by underscores before 5.7) still work, with a deprecation.
+     * The former names (dashes replaced by underscores before 5.7) are no longer found.
      */
-    public function testTheFormerNamesAreDeprecated(): void
+    public function testTheFormerNamesAreNotFound(): void
     {
         $registry = new ProcessConfigurationRegistry([
-            'demo.x-y' => $this->rawProcess(
-                ['first-task' => ['outputs' => ['next_task'], 'error_outputs' => ['error-task']], 'next-task' => [], 'error-task' => []],
-                ['entry_point' => 'first_task']
-            ),
+            'demo.x-y' => $this->rawProcess(['first-task' => ['outputs' => ['next_task']], 'next-task' => []]),
         ], 'stop');
 
-        self::assertTrue($registry->hasProcessConfiguration('demo.x_y'));
-        self::assertFalse($registry->hasProcessConfiguration('demo.x.y'));
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
+        self::assertFalse($registry->hasProcessConfiguration('demo.x_y'));
         try {
-            $processConfiguration = $registry->getProcessConfiguration('demo.x_y');
-        } finally {
-            restore_error_handler();
+            $registry->getProcessConfiguration('demo.x_y');
+            self::fail('The former name of the process is found');
+        } catch (MissingProcessException) {
         }
 
-        self::assertSame('demo.x-y', $processConfiguration->getCode());
-        self::assertSame('first-task', $processConfiguration->getEntryPoint()?->getCode());
-        self::assertSame(['next-task'], array_map(
-            static fn (TaskConfiguration $task): string => $task->getCode(),
-            $processConfiguration->getTaskConfiguration('first-task')->getNextTasksConfigurations()
-        ));
-        self::assertSame([
-            'Since cleverage/process-bundle 5.7: Using the process "demo.x-y" by the name "demo.x_y", with underscores instead of dashes, is deprecated: use its code "demo.x-y". The dashes of the codes were replaced by underscores before 5.7, the former name will not be found in v6.0.',
-            'Since cleverage/process-bundle 5.7: Referencing the task "first-task" of the process "demo.x-y" by the name "first_task" in "entry_point", with underscores instead of dashes, is deprecated: use its code "first-task". The dashes of the codes were replaced by underscores before 5.7, the former name will not be found in v6.0.',
-            'Since cleverage/process-bundle 5.7: Referencing the task "next-task" of the process "demo.x-y" by the name "next_task" in "outputs", with underscores instead of dashes, is deprecated: use its code "next-task". The dashes of the codes were replaced by underscores before 5.7, the former name will not be found in v6.0.',
-        ], $deprecations);
+        $this->expectException(InvalidProcessConfigurationException::class);
+        $this->expectExceptionMessage("Unknown task 'next_task' in the 'outputs' of the task 'first-task' (from process: demo.x-y)");
+
+        $registry->getProcessConfiguration('demo.x-y');
     }
 
     /**
-     * A task listed several times in the outputs is executed once per occurrence: deprecated, it will throw in v6.0.
+     * @return iterable<string, array{array<string, mixed>, string}>
      */
-    public function testDuplicateTaskReferencesAreDeprecated(): void
+    public static function provideDuplicateTaskReferences(): iterable
+    {
+        yield 'outputs' => [['outputs' => ['next', 'other', 'next']], "The task 'next' is listed several times in the 'outputs' of the task 'first', list it once (from process: test.process)"];
+        yield 'error_outputs' => [['error_outputs' => ['other', 'other']], "The task 'other' is listed several times in the 'error_outputs' of the task 'first', list it once (from process: test.process)"];
+    }
+
+    /**
+     * A task listed several times in the outputs would be executed once per occurrence.
+     *
+     * @param array<string, mixed> $first
+     */
+    #[DataProvider('provideDuplicateTaskReferences')]
+    public function testDuplicateTaskReferencesAreRejected(array $first, string $message): void
     {
         $registry = new ProcessConfigurationRegistry([
-            'test.process' => $this->rawProcess([
-                'first' => ['outputs' => ['next', 'other', 'next', 'next'], 'error_outputs' => ['error', 'error']],
-                'next' => [],
-                'other' => [],
-                'error' => [],
-            ]),
+            'test.process' => $this->rawProcess(['first' => $first, 'next' => [], 'other' => []]),
         ], 'stop');
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
 
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $processConfiguration = $registry->getProcessConfiguration('test.process');
-        } finally {
-            restore_error_handler();
-        }
+        $this->expectException(InvalidProcessConfigurationException::class);
+        $this->expectExceptionMessage($message);
 
-        // Unchanged behaviour until v6.0
-        self::assertCount(4, $processConfiguration->getTaskConfiguration('first')->getNextTasksConfigurations());
-        self::assertCount(2, $processConfiguration->getTaskConfiguration('first')->getErrorTasksConfigurations());
-        self::assertSame([
-            'Since cleverage/process-bundle 5.7: Listing the task "next" several times in the "outputs" of the task "first" of the process "test.process" is deprecated: it is executed once per occurrence. In v6.0, an exception will be thrown.',
-            'Since cleverage/process-bundle 5.7: Listing the task "error" several times in the "error_outputs" of the task "first" of the process "test.process" is deprecated: it is executed once per occurrence. In v6.0, an exception will be thrown.',
-        ], $deprecations);
+        $registry->getProcessConfiguration('test.process');
     }
 
     /**

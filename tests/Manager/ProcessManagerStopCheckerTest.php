@@ -235,7 +235,6 @@ class ProcessManagerStopCheckerTest extends TestCase
             'description' => '',
             'help' => '',
             'outputs' => $outputs,
-            'errors' => [],
             'error_outputs' => $errorOutputs,
             'error_strategy' => $errorStrategy,
             'log_level' => null,
