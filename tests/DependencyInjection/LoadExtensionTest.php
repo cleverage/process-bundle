@@ -220,18 +220,4 @@ class LoadExtensionTest extends TestCase
         self::assertTrue($container->hasDefinition(GenericTransformer::class.'\\to-upper'));
         self::assertSame([['code' => 'to-upper']], $container->getDefinition(GenericTransformer::class.'\\to-upper')->getTag('cleverage.transformer'));
     }
-
-    public function testTheDataQueueListenerIsDeprecated(): void
-    {
-        $container = new ContainerBuilder();
-        ExtensionLoader::load([], $container);
-
-        $id = 'cleverage_process.event_listener.data_queue';
-        $definition = $container->getDefinition($id);
-        self::assertTrue($definition->isDeprecated());
-        $deprecation = $definition->getDeprecation($id);
-        self::assertSame('cleverage/process-bundle', $deprecation['package']);
-        self::assertSame('5.4', $deprecation['version']);
-        self::assertStringStartsWith(\sprintf('The "%s" service is deprecated, it will be removed in v6.0', $id), $deprecation['message']);
-    }
 }

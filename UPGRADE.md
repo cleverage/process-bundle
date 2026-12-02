@@ -164,6 +164,21 @@ The former names of the codes with a dash, with underscores instead of dashes, a
 - the second argument of the `TransformerRegistry` constructor (former names, internal) and the internal
   `DeprecatedCodeAliases` class are removed.
 
+### Removed classes, methods and options
+
+- `ProcessState::getReturnCode()` / `setReturnCode()` and the `$returnCode` property are removed (deprecated since
+  5.10, used nowhere: the exit code of the command does not depend on them);
+- the `cleverage_process.event_listener.data_queue` service and `DataQueueEventListener` are removed (deprecated since
+  5.4, they kept a copy of the state of every `cleverage_process.data_queue` event in memory): write your own listener
+  of the event dispatched by the `event_dispatcher` task (see its reference page);
+- `CheckSerializerCompilerPass` is removed (deprecated since 5.4, no longer registered by the bundle);
+- `CommandRunnerTask`, `ProcessLauncherTask` and `SubprocessInstance` only accept the paths as strings (deprecated
+  since 5.4): the project directory for `CommandRunnerTask`, the path of the console (and the environment) for
+  `ProcessLauncherTask` and `SubprocessInstance`, no longer a `KernelInterface`. The deprecated `$kernel` property of
+  `CommandRunnerTask` and `ProcessLauncherTask`, and `SubprocessInstance::$logDir`, are removed. Only the definitions or subclasses of your application are concerned;
+- the `process_options` option of the `process_launcher` task is removed (deprecated, a non-empty value already threw):
+  remove it from your process configurations, an `UndefinedOptionsException` is thrown otherwise.
+
 ## v5.10
 
 ### Stop strategy and error branch ending on a stop
