@@ -4,7 +4,8 @@ Advanced Workflow
 ## Process execution flow
 
 When a process is executed (with the `cleverage:process:execute` command or with
-`CleverAge\ProcessBundle\Manager\ProcessManager::execute($processCode, $input, $context)`), the process manager:
+`CleverAge\ProcessBundle\Manager\ProcessManagerInterface::execute($processCode, $input, $context)`), the process
+manager:
 
 1. dispatches the `cleverage_process.start` event
 2. checks the process: circular dependencies are forbidden, and the `entry_point` / `end_point` tasks must be part of
@@ -42,10 +43,13 @@ own tasks and transformers. The reference pages name these exceptions without th
 ### Executing a process from PHP
 
 The process manager service (`cleverage_process.manager.process`, private) can be autowired by its interface,
-`CleverAge\ProcessBundle\Manager\ProcessManagerInterface` (or by its class, `ProcessManager`), or injected
-explicitly. Type your services on the interface: the class will be `final` in v6.0 (the services of the bundle will
-then be typed on the interfaces, so that they can be decorated). The registries have their interface too: `ProcessConfigurationRegistryInterface`,
-`TransformerRegistryInterface` and `TaskRegistryInterface` (namespace `CleverAge\ProcessBundle\Registry`).
+`CleverAge\ProcessBundle\Manager\ProcessManagerInterface`, or injected explicitly. Type your services on the interface:
+the class is `final`, and the services of the bundle are typed on the interfaces, so that they can be decorated (the
+alias on the class `ProcessManager` gives the decorator too, which fails a parameter typed on the class). A decorator of
+the process manager or of the process configuration registry receives their `kernel.reset` tag: its `reset()` method
+(required by the interfaces) must call the one of the decorated service. The registries have their interface too:
+`ProcessConfigurationRegistryInterface`, `TransformerRegistryInterface` and `TaskRegistryInterface` (namespace
+`CleverAge\ProcessBundle\Registry`).
 
 ```yaml
 # config/services.yaml

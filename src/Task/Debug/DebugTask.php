@@ -19,10 +19,8 @@ use Symfony\Component\VarDumper\VarDumper;
 
 /**
  * Dump the content of the input.
- *
- * @final since 5.4
  */
-class DebugTask implements TaskInterface
+final class DebugTask implements TaskInterface
 {
     public function execute(ProcessState $state): void
     {

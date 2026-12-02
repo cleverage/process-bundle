@@ -19,10 +19,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Instantiate a new object with parameters from the input array.
- *
- * @final since 5.4
  */
-class InstantiateTransformer implements ConfigurableTransformerInterface
+final class InstantiateTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options

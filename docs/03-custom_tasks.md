@@ -282,13 +282,14 @@ services:
             - { name: cleverage.transformer, code: app_vat }
 ```
 
-Once properly set up, they are registered in the `CleverAge\ProcessBundle\Registry\TransformerRegistry` (used by the
-`TransformerTask` and every transformer using a sub-list of transformers) under their code, in a service locator: a
-transformer is only instantiated when a process uses it. Two transformers cannot share the same code, and a transformer
-tagged without `code` (e.g. autoconfigured without the attribute) cannot be registered: in both cases, the container
-compilation fails. A service tagged with several codes is registered under each of them.
+Once properly set up, they are registered in the transformer registry
+(`CleverAge\ProcessBundle\Registry\TransformerRegistryInterface`, used by the `TransformerTask` and every transformer
+using a sub-list of transformers) under their code, in a service locator: a transformer is only instantiated when a
+process uses it. Two transformers cannot share the same code, and a transformer tagged without `code` (e.g.
+autoconfigured without the attribute) cannot be registered: in both cases, the container compilation fails. A service
+tagged with several codes is registered under each of them.
 
-`TransformerRegistry::getTransformerCodes()` gives the registered codes without instantiating the transformers.
+`TransformerRegistryInterface::getTransformerCodes()` gives the registered codes without instantiating the transformers.
 
 When creating a new transformer for your project, use an internal prefix in your codes to avoid conflicts with potential
 standard additions.

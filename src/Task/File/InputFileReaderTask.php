@@ -19,10 +19,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Reads the whole input file and outputs its content.
- *
- * @final since 5.4
  */
-class InputFileReaderTask extends FileReaderTask
+final class InputFileReaderTask extends FileReaderTask
 {
     #[\Override]
     public function initialize(ProcessState $state): void

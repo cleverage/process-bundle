@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Transformer;
 
-use CleverAge\ProcessBundle\Registry\TransformerRegistry;
+use CleverAge\ProcessBundle\Registry\TransformerRegistryInterface;
 use DateTime;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Cache\InvalidArgumentException;
@@ -21,17 +21,14 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * @final since 5.4
- */
-class CachedTransformer implements ConfigurableTransformerInterface
+final class CachedTransformer implements ConfigurableTransformerInterface
 {
     use TransformerTrait;
 
-    final public const string CACHE_SEPARATOR = '|';
+    public const string CACHE_SEPARATOR = '|';
 
     public function __construct(
-        TransformerRegistry $transformerRegistry,
+        TransformerRegistryInterface $transformerRegistry,
         protected CacheItemPoolInterface $cache,
         protected LoggerInterface $logger,
     ) {

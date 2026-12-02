@@ -18,10 +18,8 @@ use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 
 /**
  * Read and write XML files.
- *
- * @final since 5.4
  */
-class XmlFile
+final class XmlFile
 {
     protected \SplFileObject $file;
 

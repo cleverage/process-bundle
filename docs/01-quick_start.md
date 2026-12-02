@@ -295,7 +295,7 @@ Example:
 
 ### Contextual values
 
-Values passed with `--context` (or with the `$context` argument of `ProcessManager::execute()`, see
+Values passed with `--context` (or with the `$context` argument of `ProcessManagerInterface::execute()`, see
 [executing a process from PHP](04-advanced_workflow.md#executing-a-process-from-php)) are available in every
 task of the process:
 - in the task options, a string `{{ key }}` is replaced by the value of the `key` context entry. If the whole option

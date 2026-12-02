@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Transformer;
 
 use CleverAge\ProcessBundle\Exception\InvalidArgumentException;
-use CleverAge\ProcessBundle\Registry\TransformerRegistry;
+use CleverAge\ProcessBundle\Registry\TransformerRegistryInterface;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use Symfony\Component\ExpressionLanguage\ParsedExpression;
 use Symfony\Component\OptionsResolver\Options;
@@ -22,15 +22,13 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Uses a set of rules to conditionally transform a value.
- *
- * @final since 5.4
  */
-class RulesTransformer implements ConfigurableTransformerInterface
+final class RulesTransformer implements ConfigurableTransformerInterface
 {
     use TransformerTrait;
 
     public function __construct(
-        TransformerRegistry $transformerRegistry,
+        TransformerRegistryInterface $transformerRegistry,
         protected ExpressionLanguage $language,
     ) {
         $this->transformerRegistry = $transformerRegistry;

@@ -13,13 +13,16 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Manager;
 
+use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
 use CleverAge\ProcessBundle\Exception\MissingProcessException;
 use CleverAge\ProcessBundle\Exception\ProcessFailedException;
+use CleverAge\ProcessBundle\Model\ProcessHistory;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Executes processes (implemented by ProcessManager, autowired by this interface).
  */
-interface ProcessManagerInterface
+interface ProcessManagerInterface extends ResetInterface
 {
     /**
      * Executes the process with the given input (given to its entry point) and context, returns the last output of its
@@ -31,4 +34,14 @@ interface ProcessManagerInterface
      * @throws ProcessFailedException  when a task fails with the "stop" error strategy
      */
     public function execute(string $processCode, mixed $input = null, array $context = []): mixed;
+
+    /**
+     * The history of the process being executed (null outside an execution), added to the log records.
+     */
+    public function getProcessHistory(): ?ProcessHistory;
+
+    /**
+     * The configuration of the task being executed (null outside an execution), added to the log records.
+     */
+    public function getTaskConfiguration(): ?TaskConfiguration;
 }

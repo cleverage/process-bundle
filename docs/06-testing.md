@@ -93,7 +93,8 @@ For iterable tasks, call `execute()` then `next()` in a loop; for blocking tasks
 ## Functional testing of processes
 
 The best way to test a whole workflow is to execute the process, like the console command does, with the process
-manager. Its service id is `cleverage_process.manager.process` (class `CleverAge\ProcessBundle\Manager\ProcessManager`);
+manager. Its service id is `cleverage_process.manager.process` (interface
+`CleverAge\ProcessBundle\Manager\ProcessManagerInterface`);
 it is a private service, available through the test container of a `KernelTestCase`:
 
 ```php
@@ -143,7 +144,7 @@ cleverage_process:
 ```php
 namespace App\Tests\Process;
 
-use CleverAge\ProcessBundle\Manager\ProcessManager;
+use CleverAge\ProcessBundle\Manager\ProcessManagerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -153,7 +154,7 @@ class VatProcessTest extends KernelTestCase
     public function testProcess(): void
     {
         self::bootKernel();
-        /** @var ProcessManager $processManager */
+        /** @var ProcessManagerInterface $processManager */
         $processManager = self::getContainer()->get('cleverage_process.manager.process');
 
         $result = $processManager->execute('test.app.vat', 100, ['rate' => 0.055]);

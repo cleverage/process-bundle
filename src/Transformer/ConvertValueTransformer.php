@@ -18,10 +18,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Transform a value to another value based on a conversion table.
- *
- * @final since 5.4
  */
-class ConvertValueTransformer implements ConfigurableTransformerInterface
+final class ConvertValueTransformer implements ConfigurableTransformerInterface
 {
     /**
      * Must return the transformed $value.

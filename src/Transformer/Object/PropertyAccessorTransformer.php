@@ -20,10 +20,8 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
  * Read a property from the input value and return it.
- *
- * @final since 5.4
  */
-class PropertyAccessorTransformer implements ConfigurableTransformerInterface
+final class PropertyAccessorTransformer implements ConfigurableTransformerInterface
 {
     public function __construct(
         protected PropertyAccessorInterface $accessor,

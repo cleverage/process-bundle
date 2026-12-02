@@ -18,10 +18,8 @@ use CleverAge\ProcessBundle\Model\TaskInterface;
 
 /**
  * Allows to directly stop a process on purpose, marking it as stopped: it is not a failure.
- *
- * @final since 5.4
  */
-class StopTask implements TaskInterface
+final class StopTask implements TaskInterface
 {
     public function execute(ProcessState $state): void
     {

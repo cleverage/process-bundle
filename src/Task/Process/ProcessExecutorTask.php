@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Task\Process;
 
-use CleverAge\ProcessBundle\Manager\ProcessManager;
+use CleverAge\ProcessBundle\Manager\ProcessManagerInterface;
 use CleverAge\ProcessBundle\Model\AbstractConfigurableTask;
 use CleverAge\ProcessBundle\Model\ProcessState;
-use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
+use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistryInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\OptionsResolver\Options;
@@ -25,16 +25,14 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /**
  * Execute a process for each input: the input is passed to the process entry point, and the output of its end point
  * becomes the task output.
- *
- * @final since 5.4
  */
-class ProcessExecutorTask extends AbstractConfigurableTask
+final class ProcessExecutorTask extends AbstractConfigurableTask
 {
     protected ?string $process = null;
 
     public function __construct(
-        protected ProcessManager $processManager,
-        protected ProcessConfigurationRegistry $processRegistry,
+        protected ProcessManagerInterface $processManager,
+        protected ProcessConfigurationRegistryInterface $processRegistry,
         protected LoggerInterface $logger,
     ) {
     }

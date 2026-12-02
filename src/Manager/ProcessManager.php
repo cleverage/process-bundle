@@ -35,19 +35,16 @@ use CleverAge\ProcessBundle\Model\ProcessHistory;
 use CleverAge\ProcessBundle\Model\ProcessState;
 use CleverAge\ProcessBundle\Model\ProcessStopCheckerInterface;
 use CleverAge\ProcessBundle\Model\TaskInterface;
-use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
+use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistryInterface;
 use CleverAge\ProcessBundle\Registry\TaskRegistryInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\LockInterface;
-use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Execute processes.
- *
- * @final since 5.4
  */
-class ProcessManager implements ProcessManagerInterface, ResetInterface
+final class ProcessManager implements ProcessManagerInterface
 {
     protected const int EXECUTE_PROCESS = 1;
 
@@ -56,10 +53,10 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
     protected const int EXECUTE_FLUSH = 4;
 
     /** Prefix of the lock resource of an exclusive process, followed by its code */
-    final public const string LOCK_PREFIX = 'cleverage_process.exclusive.';
+    public const string LOCK_PREFIX = 'cleverage_process.exclusive.';
 
     /** TTL of the lock of an exclusive process (seconds), refreshed before the tasks */
-    final public const int LOCK_TTL = 300;
+    public const int LOCK_TTL = 300;
 
     /**
      * Indexed by task configuration (spl_object_id()): a sub-process may have a task with the same code.
@@ -116,7 +113,7 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
     public function __construct(
         protected ProcessLogger $processLogger,
         protected TaskLogger $taskLogger,
-        protected ProcessConfigurationRegistry $processConfigurationRegistry,
+        protected ProcessConfigurationRegistryInterface $processConfigurationRegistry,
         protected ContextualOptionResolver $contextualOptionResolver,
         protected EventDispatcherInterface $eventDispatcher,
         protected TaskRegistryInterface $taskRegistry,

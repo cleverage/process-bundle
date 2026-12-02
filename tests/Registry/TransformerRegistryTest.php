@@ -55,6 +55,24 @@ class TransformerRegistryTest extends TestCase
     }
 
     /**
+     * Only the transformers of the locator are given, whatever was fetched before: a missing code is not kept.
+     */
+    public function testOnlyTheTransformersOfTheLocatorAreGiven(): void
+    {
+        $registry = $this->createRegistry();
+        $registry->getTransformer('trim');
+        try {
+            $registry->getTransformer('unknown');
+            self::fail('A missing transformer throws');
+        } catch (MissingTransformerException) {
+        }
+
+        self::assertFalse($registry->hasTransformer('unknown'));
+        self::assertSame(['trim', 'cast'], $registry->getTransformerCodes());
+        self::assertSame(['trim', 'cast'], array_keys($registry->getTransformers()));
+    }
+
+    /**
      * The code is the one of the locator: a transformer can be registered under several codes.
      */
     public function testTheCodeIsTheOneOfTheLocator(): void
@@ -67,26 +85,6 @@ class TransformerRegistryTest extends TestCase
 
         self::assertSame($transformer, $registry->getTransformer('other'));
         self::assertSame($transformer, $registry->getTransformer('trim'));
-    }
-
-    /**
-     * A transformer added to the cache by a subclass, outside of the locator, is not given (as by hasTransformer()).
-     */
-    public function testOnlyTheTransformersOfTheLocatorAreGiven(): void
-    {
-        // @phpstan-ignore class.extendsFinalByPhpDoc (a subclass, deprecated since 5.4 but still possible, is the case tested)
-        $registry = new class(new ServiceLocator([])) extends TransformerRegistry {
-            public function addToCache(string $code, TransformerInterface $transformer): void
-            {
-                $this->transformers[$code] = $transformer;
-            }
-        };
-        $registry->addToCache('trim', new TrimTransformer());
-
-        self::assertFalse($registry->hasTransformer('trim'));
-        $this->expectException(MissingTransformerException::class);
-
-        $registry->getTransformer('trim');
     }
 
     public function testServiceMustBeATransformer(): void

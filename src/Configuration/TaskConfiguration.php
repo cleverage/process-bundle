@@ -19,14 +19,12 @@ use Psr\Log\LogLevel;
 
 /**
  * Represents a task configuration inside a process.
- *
- * @final since 5.4
  */
-class TaskConfiguration
+final class TaskConfiguration
 {
-    final public const string STRATEGY_SKIP = 'skip';
+    public const string STRATEGY_SKIP = 'skip';
 
-    final public const string STRATEGY_STOP = 'stop';
+    public const string STRATEGY_STOP = 'stop';
 
     protected ?TaskInterface $task = null;
 

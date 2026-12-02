@@ -13,12 +13,15 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\EventListener;
 
+use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
 use CleverAge\ProcessBundle\EventListener\SignalStopChecker;
+use CleverAge\ProcessBundle\Model\ProcessHistory;
 use CleverAge\ProcessBundle\Model\ProcessState;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Event\ConsoleSignalEvent;
@@ -26,6 +29,9 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 
 #[CoversClass(SignalStopChecker::class)]
+#[UsesClass(ProcessConfiguration::class)]
+#[UsesClass(ProcessHistory::class)]
+#[UsesClass(ProcessState::class)]
 #[RequiresPhpExtension('pcntl')]
 class SignalStopCheckerTest extends TestCase
 {
@@ -37,14 +43,14 @@ class SignalStopCheckerTest extends TestCase
         $checker->onConsoleSignal($event);
 
         self::assertSame(0, $event->getExitCode());
-        self::assertFalse($checker->shouldStop($this->createStub(ProcessState::class)));
+        self::assertFalse($checker->shouldStop($this->createState()));
     }
 
     public function testSignalDuringAProcessStopsIt(): void
     {
         $checker = new SignalStopChecker(new Logger('cleverage_process', [$logs = new TestHandler()]));
         $checker->onProcessStart();
-        $state = $this->createStub(ProcessState::class);
+        $state = $this->createState();
         self::assertFalse($checker->shouldStop($state));
 
         $event = $this->createEvent(\SIGTERM);
@@ -120,7 +126,7 @@ class SignalStopCheckerTest extends TestCase
     public function testStopRequestIsKeptUntilReset(): void
     {
         $checker = new SignalStopChecker(new Logger('cleverage_process', [$logs = new TestHandler()]));
-        $state = $this->createStub(ProcessState::class);
+        $state = $this->createState();
         $checker->onProcessStart();
         $checker->onProcessStart(); // sub-process
         $checker->onConsoleSignal($this->createEvent(\SIGINT));
@@ -150,11 +156,18 @@ class SignalStopCheckerTest extends TestCase
         $checker->onConsoleSignal($event);
 
         self::assertSame(0, $event->getExitCode());
-        self::assertFalse($checker->shouldStop($this->createStub(ProcessState::class)));
+        self::assertFalse($checker->shouldStop($this->createState()));
     }
 
     private function createEvent(int $signal): ConsoleSignalEvent
     {
         return new ConsoleSignalEvent(new Command('test'), new ArrayInput([]), new NullOutput(), $signal);
+    }
+
+    private function createState(): ProcessState
+    {
+        $processConfiguration = new ProcessConfiguration('test.process', []);
+
+        return new ProcessState($processConfiguration, new ProcessHistory($processConfiguration));
     }
 }

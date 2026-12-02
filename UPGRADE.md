@@ -28,23 +28,22 @@ Flex recipe (`config/packages/clever_age_process.yaml`) is free, you can rename 
 
 ### Typed class constants
 
-The class constants of the bundle are typed. A class extending a class of the bundle and redeclaring one of its
-protected constants must declare it with the same type:
-
-- `string`: `ProcessHelpCommand::CHAR_*` (`protected const string CHAR_NODE = '●';`);
-- `int`: `ProcessHelpCommand::BRANCH_SIZE` / `INDENT_SIZE`, `ProcessManager::EXECUTE_*`,
-  `ProcessLauncherTask::STOP_TIMEOUT` (`protected const int INDENT_SIZE = 2;`);
-- `array`: `ArrayMergeTask::MERGE_FUNC`.
+The class constants of the bundle are typed. A class extending `ProcessHelpCommand` (internal) and redeclaring one of
+its protected constants must declare it with the same type: `ProcessHelpCommand::CHAR_*` are `string`
+(`protected const string CHAR_NODE = '●';`), `ProcessHelpCommand::BRANCH_SIZE` / `INDENT_SIZE` are `int`. The other
+classes declaring typed constants are `final` (see [Final classes](#final-classes)).
 
 ### Narrowed native types
 
 Native types that were never `null` in practice no longer accept it. A class extending a class of the bundle and
 overriding one of these members must declare the narrowed type (a nullable type is a fatal error):
 
-- `AbstractConfigurableTask::getOptions()` and `ProcessState::getContextualizedOptions()` return `array` (instead of
-  `?array`): `protected function getOptions(ProcessState $state): array`;
-- `CsvResource::$lineNumber` is an `int` (instead of `?int`), `ProcessHistory::$startDate` a `\DateTimeInterface`
-  (instead of `?\DateTimeInterface`).
+- `AbstractConfigurableTask::getOptions()` returns `array` (instead of `?array`):
+  `protected function getOptions(ProcessState $state): array`;
+- `CsvResource::$lineNumber` is an `int` (instead of `?int`).
+
+`ProcessState::getContextualizedOptions()` returns `array` and `ProcessHistory::$startDate` is a `\DateTimeInterface`
+(both classes are `final`): remove a `?? []` or a `null` check on them, now useless.
 
 ### `array_first` transformer
 
@@ -97,10 +96,9 @@ The code of a transformer is only given by the `code` attribute of its `cleverag
 - `TransformerRegistryInterface` declares `getTransformerCodes()` (the codes, without instantiating the transformers):
   implement it in your own implementations;
 - `RegistryCompilerPass` is removed (deprecated since 5.4), it was no longer used by the bundle;
-- a class extending `TransformerRegistry` (`@final` since 5.4) must declare the `$locator` property as non-nullable
-  (`protected ServiceProviderInterface $locator`), and the transformers it adds to `$transformers` itself are no longer
-  given by `hasTransformer()`, `getTransformer()` and `getTransformers()`, which only read the locator: register them in
-  the locator.
+- `TransformerRegistry` only reads its locator: a transformer must be registered in the locator (a tagged service) to be
+  given by `hasTransformer()`, `getTransformer()` and `getTransformers()`; the class is `final` (see
+  [Final classes](#final-classes)).
 
 ### Tasks and service container
 
@@ -196,6 +194,50 @@ The former names of the codes with a dash, with underscores instead of dashes, a
   `right_parameters`, an `UndefinedOptionsException` is thrown otherwise;
 - a negative `flush_every` option of the `counter` task is rejected with an `InvalidOptionsException` (it worked as
   its absolute value, deprecated since 5.10): use a positive integer.
+
+### Final classes
+
+The classes marked `@final since 5.4` are `final`: the engine (`ProcessManager`, `ProcessConfigurationRegistry`,
+`TransformerRegistry`, `ContextualOptionResolver`), the models (`ProcessState`, `ProcessHistory`, the configurations,
+the events), `SubprocessInstance`, the files of `Filesystem` (`SplFile`, `CsvFile`, `JsonStreamFile`, `XmlFile`),
+`ConstraintLoader`, `CleverAgeProcessBundle` and the concrete tasks and transformers. A class extending one of them
+fails with `Class ... cannot extend final class ...`, and PHPUnit can no longer create a mock or a stub of them:
+
+- write your own task (extending `AbstractConfigurableTask`) or transformer, and inject the services of the bundle it
+  needs, or decorate a service of the bundle;
+- type your services and your test doubles on the interfaces (`ProcessManagerInterface`,
+  `ProcessConfigurationRegistryInterface`, `TransformerRegistryInterface`, `TaskRegistryInterface`); the services of
+  the bundle are typed on them, so a decorator implementing the interface is injected everywhere;
+- build a real `ProcessState` in your tests instead of a double:
+  `new ProcessState($processConfiguration, new ProcessHistory($processConfiguration))`;
+- autowire the services by their interface, not by their class: the aliases on the classes (`ProcessManager`,
+  `ProcessConfigurationRegistry`, `TransformerRegistry`, `TaskRegistry`) still exist, but once the service is decorated
+  they give the decorator, which fails a parameter typed on the class with a `TypeError`;
+- `ContextualOptionResolver` has no interface: it cannot be decorated (the process manager, `ProcessState` and the
+  `generic` transformers are typed on it).
+
+`ProcessManagerInterface` declares `getProcessHistory()` and `getTaskConfiguration()` (read by the Monolog processors),
+and `ProcessConfigurationRegistryInterface` declares `getProcessCodes()` (the codes, without resolving the
+configurations). Both interfaces extend `Symfony\Contracts\Service\ResetInterface`: the `kernel.reset` tag of the
+service moves to its decorator, so `reset()` is called on the decorator (e.g. between two messages of a worker).
+Implement these methods in your own implementations; a decorator delegates them to the decorated service, `reset()`
+included, otherwise the locks and the states of the processes are kept from one message to the next:
+
+```php
+public function reset(): void
+{
+    $this->inner->reset();
+}
+```
+
+Other signatures:
+
+- `PregFilterTransformer::transform()` returns `?string` (instead of `array|string|null`, the subject is always a
+  string);
+- the `$transformerRegistry` property of `TransformerTrait` is a `?TransformerRegistryInterface` (instead of
+  `?TransformerRegistry`): a class using the trait and redeclaring the property must use the new type;
+- `SplFile::readLine()` no longer has the unused `$length` parameter: remove the argument (a positional one is
+  ignored, a named one fails with `Unknown named parameter $length`).
 
 ## v5.10
 

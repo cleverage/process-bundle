@@ -17,18 +17,16 @@ use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
 
 /**
  * Logs information about a process.
- *
- * @final since 5.4
  */
-class ProcessHistory implements \Stringable
+final class ProcessHistory implements \Stringable
 {
-    final public const string STATE_STARTED = 'started';
+    public const string STATE_STARTED = 'started';
 
-    final public const string STATE_SUCCESS = 'success';
+    public const string STATE_SUCCESS = 'success';
 
-    final public const string STATE_FAILED = 'failed';
+    public const string STATE_FAILED = 'failed';
 
-    final public const string STATE_STOPPED = 'stopped';
+    public const string STATE_STOPPED = 'stopped';
 
     protected float $id;
 

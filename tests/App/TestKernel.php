@@ -27,6 +27,8 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\HttpKernel\Kernel;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+
 /**
  * Application used by the integration tests: the bundle with FrameworkBundle, a process referencing every task of the
  * bundle by its code and a process to run, in a temporary directory of its own (per PHP process).
@@ -183,6 +185,17 @@ final class TestKernel extends Kernel
         $services->alias('test.transformer_registry', TransformerRegistry::class)->public();
         $services->alias('test.process_configuration_registry', ProcessConfigurationRegistry::class)->public();
         $services->alias('test.process_manager', ProcessManager::class)->public();
+
+        // The services of the bundle decorated by the application (see DecorationTest)
+        if ('decorated' === $this->environment) {
+            foreach ([
+                'cleverage_process.manager.process' => DecoratingProcessManager::class,
+                'cleverage_process.registry.process_configuration' => DecoratingProcessConfigurationRegistry::class,
+                'cleverage_process.registry.transformer' => DecoratingTransformerRegistry::class,
+            ] as $id => $class) {
+                $services->set($class)->decorate($id)->args([service('.inner')])->public();
+            }
+        }
     }
 
     private function getRunDir(): string

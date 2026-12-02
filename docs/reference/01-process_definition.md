@@ -59,8 +59,8 @@ them: the former name is no longer found since v6.0.
 empty.
 
 **entry_point**: optional task code (default is none) that will receive the process input (`--input` option of the
-execute command, or `$input` argument of `ProcessManager::execute()`). The referenced task cannot have ancestors, and
-must be in the [main branch](#main-branch) of the process.
+execute command, or `$input` argument of `ProcessManagerInterface::execute()`). The referenced task cannot have
+ancestors, and must be in the [main branch](#main-branch) of the process.
 
 **end_point**: optional task code (default is none) whose last output will be returned as the process output. It must
 be in the main branch of the process. An ignored output (the task is skipped, filters its input or fails with the

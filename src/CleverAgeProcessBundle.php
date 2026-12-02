@@ -37,10 +37,7 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\Lock\LockFactory;
 
-/**
- * @final since 5.4
- */
-class CleverAgeProcessBundle extends AbstractBundle
+final class CleverAgeProcessBundle extends AbstractBundle
 {
     private const array LOG_LEVELS = [
         LogLevel::EMERGENCY,
@@ -84,7 +81,7 @@ class CleverAgeProcessBundle extends AbstractBundle
     }
 
     /**
-     * The root directory of the bundle, also for a class extending it (AbstractBundle guesses it from the class file).
+     * The root directory of the bundle (AbstractBundle guesses it from the class file).
      */
     #[\Override]
     public function getPath(): string
@@ -133,7 +130,6 @@ class CleverAgeProcessBundle extends AbstractBundle
     #[\Override]
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
-        // Absolute path: a relative one would be resolved from the directory of a class extending the bundle
         $container->import(__DIR__.'/../config/services/*.php');
 
         $builder->registerForAutoconfiguration(ProcessStopCheckerInterface::class)

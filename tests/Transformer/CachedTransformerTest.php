@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Tests\Transformer;
 
 use CleverAge\ProcessBundle\Registry\TransformerRegistry;
+use CleverAge\ProcessBundle\Registry\TransformerRegistryInterface;
 use CleverAge\ProcessBundle\Transformer\CachedTransformer;
 use CleverAge\ProcessBundle\Transformer\CastTransformer;
 use CleverAge\ProcessBundle\Transformer\TransformerInterface;
@@ -178,7 +179,7 @@ class CachedTransformerTest extends TestCase
         $cache->method('getItem')->willReturn($item);
         $cache->expects(self::once())->method('saveDeferred')->with($item)->willReturn(false);
         $logs = new TestHandler();
-        $transformer = new CachedTransformer($this->createStub(TransformerRegistry::class), $cache, new Logger('test', [$logs]));
+        $transformer = new CachedTransformer($this->createStub(TransformerRegistryInterface::class), $cache, new Logger('test', [$logs]));
 
         self::assertSame('a', $transformer->transform('a', ['cache_key' => 'prefix', 'transformers' => [], 'key_transformers' => [], 'ttl' => null]));
         self::assertTrue($logs->hasWarning(['message' => 'Cannot save cache item', 'context' => ['cache_key' => 'prefix|a']]));
@@ -191,7 +192,7 @@ class CachedTransformerTest extends TestCase
     {
         $cache = $this->createMock(CacheItemPoolInterface::class);
         $cache->expects(self::never())->method('getItem');
-        $transformer = new CachedTransformer($this->createStub(TransformerRegistry::class), $cache, new NullLogger());
+        $transformer = new CachedTransformer($this->createStub(TransformerRegistryInterface::class), $cache, new NullLogger());
 
         self::assertSame(42, $transformer->transform(42, ['cache_key' => 'prefix', 'transformers' => [], 'key_transformers' => [], 'ttl' => null]));
     }
