@@ -62,8 +62,8 @@ class UnavailableServicesCompilerPassTest extends TestCase
             $definition = $container->findDefinition($id);
             self::assertSame(UnavailableTask::class, $definition->getClass(), $id);
             self::assertSame([\sprintf(UnavailableServicesCompilerPass::SERIALIZER_MESSAGE, $id)], $definition->getArguments());
-            // Still public (deprecated fallback on the service container), and logged in the tasks channel
-            self::assertTrue($definition->isPublic());
+            // Private as the original task, and logged in the tasks channel
+            self::assertFalse($definition->isPublic());
             self::assertFalse($definition->isShared());
             self::assertSame([['channel' => 'cleverage_process_task']], $definition->getTag('monolog.logger'));
         }
@@ -109,7 +109,7 @@ class UnavailableServicesCompilerPassTest extends TestCase
         $definition = $container->findDefinition(ValidatorTask::class);
         self::assertSame(UnavailableTask::class, $definition->getClass());
         self::assertSame([\sprintf(UnavailableServicesCompilerPass::VALIDATOR_MESSAGE, ValidatorTask::class)], $definition->getArguments());
-        self::assertTrue($definition->isPublic());
+        self::assertFalse($definition->isPublic());
         self::assertFalse($definition->isShared());
         self::assertSame(NormalizerTask::class, $container->findDefinition(NormalizerTask::class)->getClass());
     }
@@ -121,7 +121,7 @@ class UnavailableServicesCompilerPassTest extends TestCase
         $definition = $container->findDefinition(StopwatchTask::class);
         self::assertSame(UnavailableTask::class, $definition->getClass());
         self::assertSame([\sprintf(UnavailableServicesCompilerPass::STOPWATCH_MESSAGE, StopwatchTask::class)], $definition->getArguments());
-        self::assertTrue($definition->isPublic());
+        self::assertFalse($definition->isPublic());
         self::assertFalse($definition->isShared());
         self::assertSame(CommandRunnerTask::class, $container->findDefinition(CommandRunnerTask::class)->getClass());
     }
@@ -134,7 +134,7 @@ class UnavailableServicesCompilerPassTest extends TestCase
             $definition = $container->findDefinition($id);
             self::assertSame(UnavailableTask::class, $definition->getClass(), $id);
             self::assertSame([\sprintf(UnavailableServicesCompilerPass::PROCESS_MESSAGE, $id)], $definition->getArguments());
-            self::assertTrue($definition->isPublic());
+            self::assertFalse($definition->isPublic());
             self::assertFalse($definition->isShared());
         }
         self::assertSame(StopwatchTask::class, $container->findDefinition(StopwatchTask::class)->getClass());

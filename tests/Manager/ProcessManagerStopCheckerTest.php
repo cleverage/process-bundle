@@ -205,14 +205,13 @@ class ProcessManagerStopCheckerTest extends TestCase
         });
 
         return $this->processManager = new ProcessManager(
-            $container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $registry,
             new ContextualOptionResolver(),
             $eventDispatcher,
+            new TaskRegistry($container),
             $stopCheckers,
-            taskRegistry: new TaskRegistry($container),
         );
     }
 

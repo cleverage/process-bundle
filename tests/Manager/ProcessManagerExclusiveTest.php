@@ -235,14 +235,13 @@ class ProcessManagerExclusiveTest extends TestCase
         });
 
         return new ProcessManager(
-            $container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $registry,
             new ContextualOptionResolver(),
             $eventDispatcher,
-            [],
             new TaskRegistry($container),
+            [],
             $lockFactory,
         );
     }

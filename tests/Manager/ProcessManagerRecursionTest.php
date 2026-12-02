@@ -116,7 +116,6 @@ class ProcessManagerRecursionTest extends TestCase
         $container = new Container();
         $this->eventDispatcher = new EventDispatcher();
         $this->processManager = new ProcessManager(
-            $container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $registry,

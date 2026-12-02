@@ -12,9 +12,7 @@ design them like any other service, with only small specificities:
 - the service should have a **code**, to reference it in the process configurations (`task: <code>`, see
   [task code](#task-code))
 - the service does **not need to be public**: the process manager fetches it from a service locator built from the
-  process configurations when the container is compiled. Only a service that is not referenced by these configurations
-  (e.g. a configuration added at runtime) is fetched from the service container, which requires a public service and
-  is deprecated
+  process configurations when the container is compiled
 - the service should **not be shared** ([`shared: false`](https://symfony.com/doc/current/service_container/shared.html))
 
 Most of the time you don't want a task declared in a process to share some data with another declaration using the
@@ -25,11 +23,8 @@ deprecated (a deprecation is triggered when the container is compiled) and will 
 
 With autoconfiguration (`autoconfigure: true`, set in the `_defaults` of the Symfony skeleton), the bundle applies
 these settings to every service implementing `TaskInterface`: `shared: false` and a `monolog.logger` tag on the
-`cleverage_process_task` channel (see [logging](#logging)), as well as `public: true`, only kept for the deprecated
-fallback on the service container: fetching such a task directly from the service container is deprecated since 5.4
-(the task will be private in v6.0), unless the application makes it public itself (`public: true` on the service, in
-`_defaults` or `_instanceof`, or `#[Autoconfigure(public: true)]`). A setting explicitly defined on the service wins
-(e.g. `shared: true`).
+`cleverage_process_task` channel (see [logging](#logging)); the task stays private. A setting explicitly defined on the
+service wins (e.g. `shared: true`).
 
 ```yaml
 # config/services.yaml
@@ -59,8 +54,7 @@ it: the last definition of a service wins.
 ### Task code
 
 A task is referenced in the process configurations by its code (`task: app_my_task`, see
-[task definition](reference/02-task_definition.md#task-attributes); referencing it by its service,
-`service: '@App\Task\MyTask'`, is deprecated since 5.4). Give your task a code: with autoconfiguration, add the
+[task definition](reference/02-task_definition.md#task-attributes)). Give your task a code: with autoconfiguration, add the
 `CleverAge\ProcessBundle\Attribute\AsTask` attribute to the class; without, add a `cleverage.task` tag with a `code`
 attribute to the service. Use an internal prefix in your codes to avoid conflicts
 with the tasks of the bundles. Two services cannot share the same code (the container compilation fails).

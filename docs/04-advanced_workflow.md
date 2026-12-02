@@ -9,7 +9,7 @@ When a process is executed (with the `cleverage:process:execute` command or with
 1. dispatches the `cleverage_process.start` event
 2. checks the process: circular dependencies are forbidden, and the `entry_point` / `end_point` tasks must be part of
    the *main branch*, the group of connected tasks that is actually executed (see [orphan tasks](#orphan-tasks))
-3. **initializes** every task, in the order they are configured: the service is fetched from the container and
+3. **initializes** every task, in the order they are configured: the service is fetched from the task registry and
    `initialize` is called on [initializable tasks](02-task_types.md#initializable-tasks) (for configurable tasks, this is
    where options are validated). An exception thrown by `initialize` is logged as critical and flags the task as
    stopped, but does not abort the process: it only fails when this task is first executed. This is deprecated since 5.1

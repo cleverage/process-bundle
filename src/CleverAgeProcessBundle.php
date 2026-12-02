@@ -17,7 +17,6 @@ use CleverAge\ProcessBundle\Attribute\AsTask;
 use CleverAge\ProcessBundle\Attribute\AsTransformer;
 use CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases;
 use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
-use CleverAge\ProcessBundle\DependencyInjection\Compiler\PublicTaskDeprecationCompilerPass;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\TaskLocatorCompilerPass;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\TransformerLocatorCompilerPass;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\UnavailableServicesCompilerPass;
@@ -29,7 +28,6 @@ use Psr\Log\LogLevel;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ChildDefinition;
-use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
@@ -70,8 +68,6 @@ class CleverAgeProcessBundle extends AbstractBundle
         $container->addCompilerPass(new UnavailableServicesCompilerPass());
         $container->addCompilerPass(new TransformerLocatorCompilerPass());
         $container->addCompilerPass(new TaskLocatorCompilerPass());
-        // Before ResolveInstanceofConditionalsPass (priority 100)
-        $container->addCompilerPass(new PublicTaskDeprecationCompilerPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 110);
     }
 
     /**
@@ -141,10 +137,8 @@ class CleverAgeProcessBundle extends AbstractBundle
 
         $builder->registerForAutoconfiguration(ProcessStopCheckerInterface::class)
             ->addTag('cleverage_process.stop_checker');
-        // Tasks keep state between executions. Public for the deprecated fallback of the TaskRegistry on the service
-        // container: their direct access is deprecated (PublicTaskDeprecationCompilerPass), private in v6.0
+        // Tasks keep state between executions. Private: fetched by the TaskRegistry from a service locator
         $builder->registerForAutoconfiguration(TaskInterface::class)
-            ->setPublic(true)
             ->setShared(false)
             ->addTag('monolog.logger', ['channel' => 'cleverage_process_task']);
         $builder->registerForAutoconfiguration(TransformerInterface::class)
@@ -332,12 +326,8 @@ class CleverAgeProcessBundle extends AbstractBundle
             ->thenInvalid('A task is defined by a mapping ("task", "options", "outputs"...), not by a list: check the indentation of the "outputs" or "error_outputs" of the previous task. Given: %s')
             ->end()
             ->validate()
-            ->ifTrue(static fn (array $task): bool => null !== $task['service'] && null !== $task['task'])
-            ->thenInvalid('A task must define either its code ("task: <code>") or, deprecated, its "service", not both: %s')
-            ->end()
-            ->validate()
-            ->ifTrue(static fn (array $task): bool => null === $task['service'] && null === $task['task'])
-            ->thenInvalid('A task must define its code ("task: <code>", given on the reference page of each task), it defines neither "task" nor, deprecated, "service": %s')
+            ->ifTrue(static fn (array $task): bool => null === $task['task'])
+            ->thenInvalid('A task must define its code ("task: <code>", given on the reference page of each task): %s')
             ->end()
             ->children();
 
@@ -346,14 +336,6 @@ class CleverAgeProcessBundle extends AbstractBundle
 
     private function appendTaskConfigDefinition(NodeBuilder $definition): void
     {
-        $definition->scalarNode('service')
-            ->info('Deprecated, use "task": service id or alias of the task, with or without a leading "@"')
-            ->setDeprecated(
-                'cleverage/process-bundle',
-                '5.4',
-                'The "%node%" option of the task "%path%" is deprecated, reference the task by its code instead ("task: <code>", given on the reference page of each task; give a code to your own tasks with #[AsTask] or a "cleverage.task" tag). It will be removed in v6.0.'
-            )
-            ->defaultNull();
         $definition->scalarNode('task')
             ->info('Code of the task (cleverage.task tag, #[AsTask])')
             ->defaultNull();

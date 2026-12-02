@@ -83,8 +83,8 @@ final class TaskLocatorCompilerPass implements CompilerPassInterface
     }
 
     /**
-     * Sets the "service" of the tasks configured with a "task" code. The configurations are not resolved (parameters),
-     * only the "service" key is set.
+     * Sets the internal "service" key of the tasks from their "task" code. The configurations are not resolved
+     * (parameters), only the "service" key is set.
      */
     private function resolveTaskCodes(ContainerBuilder $container, mixed $configurations): mixed
     {

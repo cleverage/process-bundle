@@ -439,7 +439,6 @@ class ProcessManagerFinalizationTest extends TestCase
         };
 
         $this->processManager = new ProcessManager(
-            $this->container,
             new ProcessLogger($processLogger),
             new TaskLogger($taskLogger),
             new ProcessConfigurationRegistry($configurations, 'stop'),

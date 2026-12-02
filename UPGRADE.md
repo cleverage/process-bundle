@@ -102,6 +102,30 @@ The code of a transformer is only given by the `code` attribute of its `cleverag
   given by `hasTransformer()`, `getTransformer()` and `getTransformers()`, which only read the locator: register them in
   the locator.
 
+### Tasks and service container
+
+The tasks are only fetched from the service locator of the task registry, built from the process configurations when
+the container is compiled:
+
+- the `service` key of the task configurations is removed (deprecated since 5.4): `cache:clear` fails with
+  `Unrecognized option "service" under "cleverage_process.configurations.<process>.tasks.<task>"`. Reference the task by
+  its code (`task: transformer`, given on the reference page of each task), and give a code to your own tasks with
+  `#[AsTask(code: '...')]` or the `code` attribute of their `cleverage.task` tag (see the 5.4 section);
+- a task of a process configuration unknown when the container is compiled (e.g. added at runtime) is no longer
+  fetched from the service container: it fails with `Unable to resolve service reference for Task '<task>'`;
+- the tasks and transformers of the bundle, and the tasks of your application autoconfigured with `TaskInterface`, are
+  private: `$container->get(<task or transformer>)` fails. Use dependency injection, or in a functional test the test
+  container (`static::getContainer()->get()`), which only keeps the services that are used, or make your own task
+  public (`public: true` on its service or `#[Autoconfigure(public: true)]`);
+- the `ProcessManager` constructor no longer takes the service container as first argument, and its
+  `TaskRegistryInterface $taskRegistry` argument is required, before `$stopCheckers`:
+  `new ProcessManager($processLogger, $taskLogger, $processConfigurationRegistry, $contextualOptionResolver, $eventDispatcher, $taskRegistry)`;
+  only the definitions or subclasses of your application calling it are concerned. Its protected `$container`
+  property is removed: a subclass reading `$this->container` must inject the services it needs itself;
+- `TaskRegistry` only takes the service locator (the fallback container argument is removed), and `ProcessHelpCommand`
+  only a `TaskRegistryInterface` (no more `ContainerInterface`, its `$container` property is removed);
+- `PublicTaskDeprecationCompilerPass` (internal) is removed.
+
 ## v5.10
 
 ### Stop strategy and error branch ending on a stop

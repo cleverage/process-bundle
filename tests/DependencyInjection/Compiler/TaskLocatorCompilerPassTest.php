@@ -18,7 +18,6 @@ use CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\TaskLocatorCompilerPass;
 use CleverAge\ProcessBundle\Task\DummyTask;
 use CleverAge\ProcessBundle\Tests\DependencyInjection\ExtensionLoader;
-use CleverAge\ProcessBundle\Tests\IgnoreDeprecationsTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -35,26 +34,22 @@ use Symfony\Component\DependencyInjection\ServiceLocator;
 #[UsesClass(\CleverAge\ProcessBundle\Configuration\DidYouMean::class)]
 class TaskLocatorCompilerPassTest extends TestCase
 {
-    use IgnoreDeprecationsTrait;
-
     public function testLocatorContainsTheServicesReferencedByTheProcesses(): void
     {
         $container = new ContainerBuilder();
-        // Deprecated "service" option
-        self::ignoreDeprecations(static fn () => ExtensionLoader::load([[
+        ExtensionLoader::load([[
             'configurations' => [
                 'test.first' => ['tasks' => [
-                    'dummy' => ['service' => '@'.DummyTask::class],
-                    'private' => ['service' => 'app.private_task'],
+                    'dummy' => ['task' => 'dummy'],
+                    'private' => ['task' => 'app_private'],
                 ]],
                 'test.second' => ['tasks' => [
-                    'dummy_again' => ['service' => DummyTask::class],
-                    'unknown' => ['service' => '@app.unknown'],
+                    'dummy_again' => ['task' => 'dummy'],
                 ]],
             ],
-        ]], $container));
+        ]], $container);
         // Private services can be fetched from the locator
-        $container->setDefinition('app.private_task', (new Definition(DummyTask::class))->setPublic(false));
+        $container->setDefinition('app.private_task', (new Definition(DummyTask::class))->setPublic(false)->addTag('cleverage.task', ['code' => 'app_private']));
 
         (new TaskLocatorCompilerPass())->process($container);
 
@@ -64,7 +59,6 @@ class TaskLocatorCompilerPassTest extends TestCase
         self::assertSame(ServiceLocator::class, $locator->getClass());
         $services = $locator->getArgument(0);
         self::assertIsArray($services);
-        // Unknown services are left out: they keep failing at runtime
         self::assertSame([DummyTask::class, 'app.private_task'], array_keys($services));
         foreach ($services as $id => $service) {
             self::assertInstanceOf(ServiceClosureArgument::class, $service);

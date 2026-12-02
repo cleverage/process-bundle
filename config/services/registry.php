@@ -46,7 +46,6 @@ return static function (ContainerConfigurator $container): void {
     $services->set('cleverage_process.registry.task', TaskRegistry::class)
         ->args([
             null, // Service locator of the task services, see TaskLocatorCompilerPass
-            service('service_container'), // Deprecated fallback, removed in v6.0
         ]);
     $services->alias(TaskRegistry::class, 'cleverage_process.registry.task');
     $services->alias(TaskRegistryInterface::class, 'cleverage_process.registry.task');

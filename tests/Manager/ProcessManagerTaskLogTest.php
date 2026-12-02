@@ -122,7 +122,6 @@ class ProcessManagerTaskLogTest extends TestCase
         };
 
         $this->processManager = new ProcessManager(
-            $container,
             new ProcessLogger($logger),
             new TaskLogger(new NullLogger()),
             $registry,
