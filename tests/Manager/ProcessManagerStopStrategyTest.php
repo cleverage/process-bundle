@@ -265,7 +265,6 @@ class ProcessManagerStopStrategyTest extends TestCase
         );
 
         return new ProcessManager(
-            $container,
             new ProcessLogger($logger),
             new TaskLogger($logger),
             $registry,

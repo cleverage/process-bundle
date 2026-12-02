@@ -123,7 +123,6 @@ class ProcessManagerProcessHistoryTest extends TestCase
         });
 
         $this->processManager = new ProcessManager(
-            $this->container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $registry,

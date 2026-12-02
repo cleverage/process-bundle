@@ -36,9 +36,7 @@ use CleverAge\ProcessBundle\Model\ProcessState;
 use CleverAge\ProcessBundle\Model\ProcessStopCheckerInterface;
 use CleverAge\ProcessBundle\Model\TaskInterface;
 use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
-use CleverAge\ProcessBundle\Registry\TaskRegistry;
 use CleverAge\ProcessBundle\Registry\TaskRegistryInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\LockInterface;
@@ -120,34 +118,19 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
 
     protected ?TaskConfiguration $taskConfiguration = null;
 
-    protected TaskRegistryInterface $taskRegistry;
-
     /**
      * @param iterable<ProcessStopCheckerInterface> $stopCheckers
      */
     public function __construct(
-        protected ContainerInterface $container,
         protected ProcessLogger $processLogger,
         protected TaskLogger $taskLogger,
         protected ProcessConfigurationRegistry $processConfigurationRegistry,
         protected ContextualOptionResolver $contextualOptionResolver,
         protected EventDispatcherInterface $eventDispatcher,
+        protected TaskRegistryInterface $taskRegistry,
         protected iterable $stopCheckers = [],
-        ?TaskRegistryInterface $taskRegistry = null,
         protected ?LockFactory $lockFactory = null,
     ) {
-        if (!$taskRegistry instanceof TaskRegistryInterface) {
-            trigger_deprecation(
-                'cleverage/process-bundle',
-                '5.4',
-                'Not passing a "%s" to "%s::__construct()" is deprecated: the tasks are fetched from the service container. The argument will be required in v6.0.',
-                TaskRegistry::class,
-                self::class,
-            );
-            // Same behaviour as before the task registry: any service of the container
-            $taskRegistry = new TaskRegistry($this->container, $this->container);
-        }
-        $this->taskRegistry = $taskRegistry;
         $this->endPointOutputs = new \WeakMap();
     }
 

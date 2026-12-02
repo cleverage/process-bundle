@@ -196,7 +196,6 @@ class ProcessManagerTaskConfigurationTest extends TestCase
     private function createProcessManager(EventDispatcher $eventDispatcher): ProcessManager
     {
         return new ProcessManager(
-            $this->container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $this->registry,

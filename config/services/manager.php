@@ -22,14 +22,13 @@ return static function (ContainerConfigurator $container): void {
 
     $services->set('cleverage_process.manager.process', ProcessManager::class)
         ->args([
-            service('service_container'),
             service('cleverage_process.logger.process_logger'),
             service('cleverage_process.logger.task_logger'),
             service('cleverage_process.registry.process_configuration'),
             service('cleverage_process.context.contextual_option_resolver'),
             service('event_dispatcher'),
-            tagged_iterator('cleverage_process.stop_checker'),
             service('cleverage_process.registry.task'),
+            tagged_iterator('cleverage_process.stop_checker'),
             service('lock.factory')->ignoreOnInvalid(),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);

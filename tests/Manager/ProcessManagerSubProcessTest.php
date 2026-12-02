@@ -122,7 +122,6 @@ class ProcessManagerSubProcessTest extends TestCase
         );
 
         $this->processManager = new ProcessManager(
-            $container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $registry,

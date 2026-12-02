@@ -21,7 +21,6 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\Console\Tester\CommandCompletionTester;
-use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 #[CoversClass(ProcessHelpCommand::class)]
@@ -30,22 +29,6 @@ use Symfony\Component\DependencyInjection\ServiceLocator;
 #[UsesClass(\CleverAge\ProcessBundle\Configuration\ProcessConfiguration::class)]
 class ProcessHelpCommandTest extends TestCase
 {
-    public function testWithContainerIsDeprecated(): void
-    {
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.4: Passing a service container to "'.ProcessHelpCommand::class.'::__construct()" is deprecated, pass a "'.TaskRegistry::class.'" instead: the tasks are fetched from the service container. Only a "'.TaskRegistry::class.'" will be accepted in v6.0.'],
-            $this->collectDeprecations(static fn (): ProcessHelpCommand => new ProcessHelpCommand(new ProcessConfigurationRegistry([], 'stop'), new Container()))
-        );
-    }
-
-    public function testWithTaskRegistryIsNotDeprecated(): void
-    {
-        self::assertSame(
-            [],
-            $this->collectDeprecations(static fn (): ProcessHelpCommand => new ProcessHelpCommand(new ProcessConfigurationRegistry([], 'stop'), new TaskRegistry(new ServiceLocator([]))))
-        );
-    }
-
     public function testTheProcessCodesAreCompleted(): void
     {
         $process = ['options' => [], 'entry_point' => null, 'end_point' => null, 'description' => '', 'help' => '', 'public' => true, 'tasks' => []];
@@ -75,27 +58,5 @@ class ProcessHelpCommandTest extends TestCase
 
         self::assertSame(['demo.invalid', 'demo.valid'], $tester->complete(['']));
         self::assertSame([], $logger->records);
-    }
-
-    /**
-     * @param callable(): mixed $callable
-     *
-     * @return list<string>
-     */
-    private function collectDeprecations(callable $callable): array
-    {
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $callable();
-        } finally {
-            restore_error_handler();
-        }
-
-        return $deprecations;
     }
 }

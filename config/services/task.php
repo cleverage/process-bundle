@@ -75,12 +75,9 @@ use CleverAge\ProcessBundle\Task\Validation\ValidatorTask;
 return static function (ContainerConfigurator $container): void {
     $services = $container->services();
 
-    // Public for the deprecated direct access from the service container (fallback of TaskRegistry, service: of the
-    // task configurations), private in v6.0
+    // Private: fetched by the TaskRegistry from a service locator
     $services->defaults()
-        ->public()
-        ->tag('monolog.logger', ['channel' => 'cleverage_process_task'])
-        ->tag('container.private', ['package' => 'cleverage/process-bundle', 'version' => '5.4']);
+        ->tag('monolog.logger', ['channel' => 'cleverage_process_task']);
 
     $services->set(AggregateIterableTask::class)
         ->tag('cleverage.task', ['code' => 'aggregate_iterable'])

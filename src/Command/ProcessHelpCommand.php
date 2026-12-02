@@ -22,11 +22,9 @@ use CleverAge\ProcessBundle\Model\FlushableTaskInterface;
 use CleverAge\ProcessBundle\Model\IterableTaskInterface;
 use CleverAge\ProcessBundle\Model\TaskInterface;
 use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
-use CleverAge\ProcessBundle\Registry\TaskRegistry;
 use CleverAge\ProcessBundle\Registry\TaskRegistryInterface;
 use CleverAge\ProcessBundle\Task\Process\ProcessExecutorTask;
 use CleverAge\ProcessBundle\Task\Process\ProcessLauncherTask;
-use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatterStyle;
@@ -65,33 +63,11 @@ class ProcessHelpCommand extends Command
 
     protected const int INDENT_SIZE = 4;
 
-    protected TaskRegistryInterface $taskRegistry;
-
-    /**
-     * @deprecated since 5.4, only set when a container is passed to the constructor, will be removed in v6.0
-     */
-    protected ?ContainerInterface $container = null;
-
     public function __construct(
         protected ProcessConfigurationRegistry $processConfigRegistry,
-        TaskRegistryInterface|ContainerInterface $taskRegistry,
+        protected TaskRegistryInterface $taskRegistry,
     ) {
         parent::__construct();
-        if ($taskRegistry instanceof ContainerInterface) {
-            trigger_deprecation(
-                'cleverage/process-bundle',
-                '5.4',
-                'Passing a service container to "%s::__construct()" is deprecated, pass a "%s" instead: the tasks are fetched from the service container. Only a "%s" will be accepted in v6.0.',
-                self::class,
-                TaskRegistry::class,
-                TaskRegistry::class,
-            );
-            // @phpstan-ignore property.deprecated (kept for BC until v6.0)
-            $this->container = $taskRegistry;
-            // Same behaviour as before the task registry: any service of the container
-            $taskRegistry = new TaskRegistry($taskRegistry, $taskRegistry);
-        }
-        $this->taskRegistry = $taskRegistry;
     }
 
     protected function configure(): void

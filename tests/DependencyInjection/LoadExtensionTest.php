@@ -126,7 +126,7 @@ class LoadExtensionTest extends TestCase
         (new ResolveChildDefinitionsPass())->process($container);
 
         $task = $container->getDefinition('app.task');
-        self::assertTrue($task->isPublic());
+        self::assertFalse($task->isPublic());
         self::assertFalse($task->isShared());
         self::assertSame([['channel' => 'cleverage_process_task']], $task->getTag('monolog.logger'));
         // An explicit configuration of the service wins

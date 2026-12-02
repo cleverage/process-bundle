@@ -197,7 +197,6 @@ class ProcessManagerEndLogTest extends TestCase
         });
 
         return new ProcessManager(
-            $container,
             new ProcessLogger($logger),
             new TaskLogger(new NullLogger()),
             new ProcessConfigurationRegistry(['test.process' => $rawConfiguration], 'stop', $defaultLogLevels),

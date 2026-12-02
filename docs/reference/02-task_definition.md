@@ -6,7 +6,7 @@ YAML Configuration
 
 ```yaml
 <task_name>:                       # name of the task in the process, used in the outputs
-    task: <code of the task>       # service: <service reference> is deprecated
+    task: <code of the task>
     description: <string>
     help: <multiline string>
     options: <task options>
@@ -29,18 +29,11 @@ application (the tasks of this bundle have unprefixed codes, use a prefix for th
 with the same code fail the container compilation.
 The codes are resolved when the container is compiled: an unknown code fails the compilation, with the list of the
 known codes. The services of the tasks referenced by the process
-configurations are collected when the container is compiled, so they can be private.
+configurations are collected when the container is compiled, so they can be private. A task of a configuration unknown
+when the container is compiled (e.g. added at runtime) is not found.
 
-**service**: **deprecated since 5.4, removed in v6.0**, use `task`. Reference to the service used for the task, instead
-of its code: its service id, with or without a leading `@` (quote the value when it starts with `@`, as YAML requires),
-e.g. `service: '@CleverAge\ProcessBundle\Task\TransformerTask'` (the tasks of this bundle have their class name as
-service id). The service must implement `CleverAge\ProcessBundle\Model\TaskInterface`. With an unknown service, a
-reference with `@` throws the `ServiceNotFoundException` of the service container, a reference without `@` an
-`UnexpectedValueException` (`Unable to resolve service reference for Task '<task code>'`). A task defines either `task`
-or `service`, not both.
-
-Only a service that is not referenced by the configurations known when the container is compiled (e.g. a configuration
-added at runtime) is fetched from the service container, which requires a public service and is deprecated since 5.4.
+The `service` attribute (reference to the service of the task instead of its code), deprecated since 5.4, is removed in
+v6.0: use `task`.
 
 **description**: optional string to describe a task, displayed in process help (should not exceed one line).
 

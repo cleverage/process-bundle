@@ -465,7 +465,6 @@ class ProcessManagerFlowTest extends TestCase
         $logger = new NullLogger();
 
         return new ProcessManager(
-            $container,
             new ProcessLogger($logger),
             new TaskLogger($logger),
             $registry,

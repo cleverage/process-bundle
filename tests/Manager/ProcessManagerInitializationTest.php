@@ -206,7 +206,6 @@ class ProcessManagerInitializationTest extends TestCase
         });
 
         return new ProcessManager(
-            $container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $registry,
