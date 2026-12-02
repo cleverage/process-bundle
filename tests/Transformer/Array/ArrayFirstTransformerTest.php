@@ -122,11 +122,6 @@ class ArrayFirstTransformerTest extends TestCase
         $this->resolveOptions(new ArrayFirstTransformer(), ['allow_not_iterable' => 'yes']);
     }
 
-    public function testGetCode(): void
-    {
-        self::assertSame('array_first', (new ArrayFirstTransformer())->getCode());
-    }
-
     /**
      * @param array<string, mixed> $options
      *

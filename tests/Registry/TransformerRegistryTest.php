@@ -54,14 +54,39 @@ class TransformerRegistryTest extends TestCase
         $this->createRegistry()->getTransformer('unknown');
     }
 
-    public function testCodeMustMatchGetCode(): void
+    /**
+     * The code is the one of the locator: a transformer can be registered under several codes.
+     */
+    public function testTheCodeIsTheOneOfTheLocator(): void
     {
-        $registry = new TransformerRegistry(new ServiceLocator(['other' => static fn (): TrimTransformer => new TrimTransformer()]));
+        $transformer = new TrimTransformer();
+        $registry = new TransformerRegistry(new ServiceLocator([
+            'trim' => static fn (): TrimTransformer => $transformer,
+            'other' => static fn (): TrimTransformer => $transformer,
+        ]));
 
-        $this->expectException(\UnexpectedValueException::class);
-        $this->expectExceptionMessage('The transformer "'.TrimTransformer::class.'" is registered with the code "other" but its getCode() method returns "trim": both must be the same.');
+        self::assertSame($transformer, $registry->getTransformer('other'));
+        self::assertSame($transformer, $registry->getTransformer('trim'));
+    }
 
-        $registry->getTransformer('other');
+    /**
+     * A transformer added to the cache by a subclass, outside of the locator, is not given (as by hasTransformer()).
+     */
+    public function testOnlyTheTransformersOfTheLocatorAreGiven(): void
+    {
+        // @phpstan-ignore class.extendsFinalByPhpDoc (a subclass, deprecated since 5.4 but still possible, is the case tested)
+        $registry = new class(new ServiceLocator([])) extends TransformerRegistry {
+            public function addToCache(string $code, TransformerInterface $transformer): void
+            {
+                $this->transformers[$code] = $transformer;
+            }
+        };
+        $registry->addToCache('trim', new TrimTransformer());
+
+        self::assertFalse($registry->hasTransformer('trim'));
+        $this->expectException(MissingTransformerException::class);
+
+        $registry->getTransformer('trim');
     }
 
     public function testServiceMustBeATransformer(): void
@@ -77,34 +102,19 @@ class TransformerRegistryTest extends TestCase
     public function testGetTransformersReturnsEveryTransformer(): void
     {
         $registry = $this->createRegistry();
-        $this->collectDeprecations(static fn () => $registry->addTransformer(new CastTransformer()));
+        // The order of the locator, whatever the transformers already fetched
+        $registry->getTransformer('cast');
 
-        $transformers = $registry->getTransformers();
-        ksort($transformers);
-        self::assertSame(['cast', 'trim'], array_keys($transformers));
+        self::assertSame(['trim', 'cast'], array_keys($registry->getTransformers()));
+        self::assertSame(2, $this->instantiations);
     }
 
-    public function testAddTransformerIsDeprecated(): void
-    {
-        $registry = new TransformerRegistry();
-
-        $deprecations = $this->collectDeprecations(static fn () => $registry->addTransformer(new CastTransformer()));
-
-        self::assertInstanceOf(CastTransformer::class, $registry->getTransformer('cast'));
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.4: Registering the transformer "cast" ('.CastTransformer::class.') with "'.TransformerRegistry::class.'::addTransformer()" is deprecated, tag its service with a "code" attribute ({ name: cleverage.transformer, code: cast }) or use the #[AsTransformer] attribute instead, so that it is only instantiated when used. It will be required in v6.0.'],
-            $deprecations
-        );
-    }
-
-    public function testAddTransformerWithACodeOfTheLocatorThrows(): void
+    public function testGetTransformerCodesDoesNotInstantiateTheTransformers(): void
     {
         $registry = $this->createRegistry();
 
-        $this->expectException(\UnexpectedValueException::class);
-        $this->expectExceptionMessage('Transformer trim is already defined');
-
-        $this->collectDeprecations(static fn () => $registry->addTransformer(new TrimTransformer()));
+        self::assertSame(['trim', 'cast'], $registry->getTransformerCodes());
+        self::assertSame(0, $this->instantiations);
     }
 
     private function createRegistry(): TransformerRegistry
@@ -114,6 +124,11 @@ class TransformerRegistryTest extends TestCase
                 ++$this->instantiations;
 
                 return new TrimTransformer();
+            },
+            'cast' => function (): CastTransformer {
+                ++$this->instantiations;
+
+                return new CastTransformer();
             },
         ]));
     }
@@ -148,11 +163,6 @@ class TransformerRegistryTest extends TestCase
             public function transform(mixed $value, array $options = []): mixed
             {
                 return $value;
-            }
-
-            public function getCode(): string
-            {
-                return 'to-upper';
             }
         };
         $registry = new TransformerRegistry(new ServiceLocator(['to-upper' => static fn (): TransformerInterface => $transformer]), ['to_upper' => 'to-upper']);

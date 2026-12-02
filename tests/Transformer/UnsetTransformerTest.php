@@ -34,11 +34,6 @@ class UnsetTransformerTest extends TestCase
         'to_test' => 2,
     ];
 
-    public function testGetCode(): void
-    {
-        self::assertSame('unset', $this->createTransformer()->getCode());
-    }
-
     public function testSimpleUnset(): void
     {
         $transformer = $this->createTransformer();

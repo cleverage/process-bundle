@@ -46,12 +46,4 @@ class NormalizeTransformer implements ConfigurableTransformerInterface
     {
         return $this->normalizer->normalize($value, $options['format'], $options['context']);
     }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'normalize';
-    }
 }

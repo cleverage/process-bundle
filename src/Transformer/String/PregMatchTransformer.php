@@ -49,14 +49,6 @@ class PregMatchTransformer implements ConfigurableTransformerInterface
         return $matches;
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'preg_match';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired(['pattern']);

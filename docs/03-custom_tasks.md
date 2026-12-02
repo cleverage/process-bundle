@@ -242,10 +242,10 @@ must skip the state (`ProcessState::setSkipped(true)`) instead of outputting the
 ## Transformers
 
 Transformers are another kind of service. They implement `CleverAge\ProcessBundle\Transformer\TransformerInterface`
-(`transform(mixed $value, array $options = []): mixed` and `getCode(): string`) or
+(`transform(mixed $value, array $options = []): mixed`) or
 `CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface` (which adds
 `configureOptions(OptionsResolver $resolver): void`) and are declared with a `cleverage.transformer` tag whose `code`
-attribute is the code returned by `getCode()`: with autoconfiguration, add the
+attribute gives their code: with autoconfiguration, add the
 `CleverAge\ProcessBundle\Attribute\AsTransformer` attribute to the class (the `cleverage.transformer` and
 `monolog.logger` tags are added for you).
 
@@ -272,11 +272,6 @@ class VatTransformer implements ConfigurableTransformerInterface
         $resolver->setDefault('rate', 0.2);
         $resolver->setAllowedTypes('rate', ['float', 'int']);
     }
-
-    public function getCode(): string
-    {
-        return 'app_vat';
-    }
 }
 ```
 
@@ -297,16 +292,11 @@ services:
 
 Once properly set up, they are registered in the `CleverAge\ProcessBundle\Registry\TransformerRegistry` (used by the
 `TransformerTask` and every transformer using a sub-list of transformers) under their code, in a service locator: a
-transformer is only instantiated when a process uses it. The code of the tag must be the one returned by
-`TransformerInterface::getCode()` (an exception is thrown otherwise when the transformer is used). Two transformers
-cannot share the same code (the container compilation fails).
+transformer is only instantiated when a process uses it. Two transformers cannot share the same code, and a transformer
+tagged without `code` (e.g. autoconfigured without the attribute) cannot be registered: in both cases, the container
+compilation fails. A service tagged with several codes is registered under each of them.
 
-`TransformerInterface::getCode()` is deprecated since 5.4: the code is given by the tag or the attribute, and the method
-will be removed from the interface in v6.0. Until then, keep implementing it, returning the same code.
-
-A transformer tagged without `code` (e.g. autoconfigured without the attribute) still works, but it is instantiated with
-the registry and registered with `TransformerRegistry::addTransformer()`, which is deprecated since 5.4: the `code` will
-be required in v6.0.
+`TransformerRegistry::getTransformerCodes()` gives the registered codes without instantiating the transformers.
 
 When creating a new transformer for your project, use an internal prefix in your codes to avoid conflicts with potential
 standard additions.

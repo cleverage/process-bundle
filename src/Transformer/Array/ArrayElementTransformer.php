@@ -38,11 +38,6 @@ class ArrayElementTransformer implements ConfigurableTransformerInterface
         return array_values(\array_slice($value, $index, 1))[0];
     }
 
-    public function getCode(): string
-    {
-        return 'array_element';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired(['index']);

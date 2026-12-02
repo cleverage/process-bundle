@@ -48,11 +48,6 @@ class MappingTransformerTest extends TestCase
         (new \ReflectionProperty(MappingTransformer::class, 'deprecatedLiteralKeys'))->setValue(null, []);
     }
 
-    public function testGetCode(): void
-    {
-        self::assertSame('mapping', $this->createTransformer()->getCode());
-    }
-
     public function testMappingIsRequired(): void
     {
         $this->expectException(MissingOptionsException::class);

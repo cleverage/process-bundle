@@ -105,11 +105,6 @@ class CachedTransformer implements ConfigurableTransformerInterface
         return $this->applyTransformers($options['transformers'], $value);
     }
 
-    public function getCode(): string
-    {
-        return 'cached';
-    }
-
     /**
      * @param array<string, mixed> $options
      *

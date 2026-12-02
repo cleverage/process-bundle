@@ -27,11 +27,6 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 #[\PHPUnit\Framework\Attributes\CoversClass(PropertyAccessorTransformer::class)]
 class PropertyAccessorTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('property_accessor', $this->createTransformer()->getCode());
-    }
-
     /**
      * @return iterable<string, array{mixed, string, mixed}>
      */

@@ -122,11 +122,6 @@ class XpathEvaluatorTransformer implements ConfigurableTransformerInterface
         return $this->query($xpath, $query, $value, $options);
     }
 
-    public function getCode(): string
-    {
-        return 'xpath_evaluator';
-    }
-
     public function buildXpath(\DOMNode $node): \DOMXPath
     {
         $doc = $node instanceof \DOMDocument ? $node : $node->ownerDocument;

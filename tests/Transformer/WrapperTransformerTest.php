@@ -19,7 +19,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(WrapperTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(WrapperTransformer::class, 'transform')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(WrapperTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(WrapperTransformer::class, 'configureOptions')]
 class WrapperTransformerTest extends TestCase
 {
@@ -60,15 +59,6 @@ class WrapperTransformerTest extends TestCase
         $transformedValue = $transformer->transform($value, $options);
 
         $this->assertEquals(['key' => null], $transformedValue);
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $transformer = new WrapperTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('wrapper', $code);
     }
 
     public function testConfigureOptionsSetsDefaultOptions(): void

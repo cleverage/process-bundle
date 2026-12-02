@@ -62,14 +62,6 @@ class ArrayFirstTransformer implements ConfigurableTransformerInterface
         return false;
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'array_first';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([

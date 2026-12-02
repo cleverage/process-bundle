@@ -28,7 +28,6 @@ class HashTransformerTest extends TestCase
     {
         $transformer = new HashTransformer();
 
-        $this->assertSame('hash', $transformer->getCode());
         $this->assertSame(md5('value'), $transformer->transform('value', $this->resolve(['algo' => 'md5'])));
         $this->assertSame(md5('12'), $transformer->transform(12, $this->resolve(['algo' => 'md5'])));
         $this->assertSame(md5(''), $transformer->transform(null, $this->resolve(['algo' => 'md5'])));

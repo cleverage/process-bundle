@@ -64,14 +64,6 @@ class ArrayMapTransformer implements ConfigurableTransformerInterface
         return $results;
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'array_map';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $this->configureTransformersOptions($resolver);

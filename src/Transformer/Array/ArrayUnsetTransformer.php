@@ -37,11 +37,6 @@ class ArrayUnsetTransformer implements ConfigurableTransformerInterface
         return $value;
     }
 
-    public function getCode(): string
-    {
-        return 'array_unset';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired('key');

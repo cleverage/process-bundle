@@ -37,12 +37,4 @@ class ConstantTransformer implements ConfigurableTransformerInterface
     {
         return $options['constant'] ?? null;
     }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'constant';
-    }
 }

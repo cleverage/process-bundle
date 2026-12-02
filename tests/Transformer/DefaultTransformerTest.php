@@ -20,7 +20,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(DefaultTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(DefaultTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(DefaultTransformer::class, 'configureOptions')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(DefaultTransformer::class, 'getCode')]
 class DefaultTransformerTest extends TestCase
 {
     public function testTransformWithNonNullValue(): void
@@ -56,14 +55,5 @@ class DefaultTransformerTest extends TestCase
         $resolvedOptions = $resolver->resolve();
 
         $this->assertEquals(['value'], array_keys($resolvedOptions));
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $transformer = new DefaultTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('default', $code);
     }
 }

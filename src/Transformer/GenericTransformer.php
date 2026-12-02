@@ -144,6 +144,9 @@ class GenericTransformer implements ConfigurableTransformerInterface
         return $this->applyTransformers($options['transformers'], $value);
     }
 
+    /**
+     * The code of the generic transformer (not part of TransformerInterface, the registry uses the code of the tag).
+     */
     public function getCode(): string
     {
         if (null === $this->transformerCode) {

@@ -21,7 +21,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(PregFilterTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(PregFilterTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(PregFilterTransformer::class, 'configureOptions')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(PregFilterTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\Regex::class)]
 class PregFilterTransformerTest extends TestCase
 {
@@ -68,11 +67,6 @@ class PregFilterTransformerTest extends TestCase
             'pattern' => '/a/',
             'replacement' => ['1', '2'],
         ]);
-    }
-
-    public function testGetCode(): void
-    {
-        $this->assertSame('preg_filter', (new PregFilterTransformer())->getCode());
     }
 
     /**

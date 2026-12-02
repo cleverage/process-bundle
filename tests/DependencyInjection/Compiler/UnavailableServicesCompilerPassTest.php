@@ -78,17 +78,29 @@ class UnavailableServicesCompilerPassTest extends TestCase
         self::assertSame(ValidatorTask::class, $container->findDefinition(ValidatorTask::class)->getClass());
     }
 
-    public function testTransformerTaggedWithoutCodeKeepsTheCodeOfTheClass(): void
+    public function testTransformerTaggedWithoutCodeIsKept(): void
     {
         $container = new ContainerBuilder();
-        // e.g. a definition overridden by the application, tagged without code (deprecated)
+        // e.g. a definition overridden by the application, tagged without code: TransformerLocatorCompilerPass fails
         $container->register(NormalizeTransformer::class, NormalizeTransformer::class)->addTag('cleverage.transformer');
+
+        (new UnavailableServicesCompilerPass())->process($container);
+
+        self::assertSame(NormalizeTransformer::class, $container->getDefinition(NormalizeTransformer::class)->getClass());
+    }
+
+    public function testUntaggedTransformerIsReplaced(): void
+    {
+        $container = new ContainerBuilder();
+        // e.g. a definition overridden by the application without autoconfiguration, only injected in a service
+        $container->register(NormalizeTransformer::class, NormalizeTransformer::class);
 
         (new UnavailableServicesCompilerPass())->process($container);
 
         $definition = $container->getDefinition(NormalizeTransformer::class);
         self::assertSame(UnavailableTransformer::class, $definition->getClass());
-        self::assertSame('normalize', $definition->getArgument(0));
+        self::assertSame(NormalizeTransformer::class, $definition->getArgument(0));
+        self::assertSame([], $definition->getTags());
     }
 
     public function testValidatorTaskIsReplacedWithoutValidator(): void

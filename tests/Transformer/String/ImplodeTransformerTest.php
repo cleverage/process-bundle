@@ -19,7 +19,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(ImplodeTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ImplodeTransformer::class, 'transform')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(ImplodeTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ImplodeTransformer::class, 'configureOptions')]
 class ImplodeTransformerTest extends TestCase
 {
@@ -48,15 +47,6 @@ class ImplodeTransformerTest extends TestCase
         $result = $transformer->transform(['1', '2', '3'], ['separator' => '|']);
 
         $this->assertEquals('1|2|3', $result);
-    }
-
-    public function testGetCode(): void
-    {
-        $transformer = new ImplodeTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('implode', $code);
     }
 
     public function testConfigureOptions(): void

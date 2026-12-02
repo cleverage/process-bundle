@@ -167,11 +167,6 @@ class ConvertValueTransformerTest extends TestCase
         $this->resolveOptions($options);
     }
 
-    public function testGetCode(): void
-    {
-        self::assertSame('convert_value', (new ConvertValueTransformer())->getCode());
-    }
-
     /**
      * @param array<string, mixed> $options
      */

@@ -111,11 +111,6 @@ class PregMatchTransformerTest extends TestCase
         $this->resolveOptions(new PregMatchTransformer(), $options);
     }
 
-    public function testGetCode(): void
-    {
-        self::assertSame('preg_match', (new PregMatchTransformer())->getCode());
-    }
-
     /**
      * @param array<string, mixed> $options
      *

@@ -42,14 +42,6 @@ class PregFilterTransformer implements ConfigurableTransformerInterface
         return $result;
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'preg_filter';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired(['pattern', 'replacement']);

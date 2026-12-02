@@ -80,14 +80,6 @@ class RecursivePropertySetterTransformer implements ConfigurableTransformerInter
         return $iterable;
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'recursive_property_setter';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired(['iterator', 'set_properties']);

@@ -47,9 +47,4 @@ class HashTransformer implements ConfigurableTransformerInterface
 
         return hash((string) $options['algo'], (string) $value, $options['raw_output']);
     }
-
-    public function getCode(): string
-    {
-        return 'hash';
-    }
 }

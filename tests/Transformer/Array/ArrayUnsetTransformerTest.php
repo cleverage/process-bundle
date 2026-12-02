@@ -23,11 +23,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(ArrayUnsetTransformer::class)]
 class ArrayUnsetTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('array_unset', (new ArrayUnsetTransformer())->getCode());
-    }
-
     /**
      * @return iterable<string, array{array<mixed>, string|int, array<mixed>}>
      */

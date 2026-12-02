@@ -39,9 +39,4 @@ class TypeSetterTransformer implements ConfigurableTransformerInterface
 
         return $value;
     }
-
-    public function getCode(): string
-    {
-        return 'type_setter';
-    }
 }

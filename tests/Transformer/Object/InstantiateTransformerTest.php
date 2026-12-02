@@ -22,11 +22,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(InstantiateTransformer::class)]
 class InstantiateTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('instantiate', (new InstantiateTransformer())->getCode());
-    }
-
     public function testListIsPassedAsPositionalArguments(): void
     {
         $transformer = new InstantiateTransformer();

@@ -28,11 +28,6 @@ use Symfony\Component\Serializer\Serializer;
 #[\PHPUnit\Framework\Attributes\CoversClass(DenormalizeTransformer::class)]
 class DenormalizeTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('denormalize', $this->createTransformer()->getCode());
-    }
-
     public function testValueIsDenormalizedIntoTheGivenClass(): void
     {
         $transformer = $this->createTransformer();

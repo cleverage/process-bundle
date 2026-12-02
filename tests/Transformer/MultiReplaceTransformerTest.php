@@ -21,7 +21,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(MultiReplaceTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(MultiReplaceTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(MultiReplaceTransformer::class, 'configureOptions')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(MultiReplaceTransformer::class, 'getCode')]
 class MultiReplaceTransformerTest extends TestCase
 {
     public function testTransform(): void
@@ -81,15 +80,6 @@ class MultiReplaceTransformerTest extends TestCase
 
         $resolvedOptions = $resolver->resolve();
         $this->assertEquals(['replace_mapping'], array_keys($resolvedOptions));
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $transformer = new MultiReplaceTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('multi_replace', $code);
     }
 
     /**

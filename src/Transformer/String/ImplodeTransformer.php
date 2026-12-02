@@ -41,9 +41,4 @@ class ImplodeTransformer implements ConfigurableTransformerInterface
 
         return implode($options['separator'], $value);
     }
-
-    public function getCode(): string
-    {
-        return 'implode';
-    }
 }

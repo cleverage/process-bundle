@@ -22,7 +22,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(TypeSetterTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(TypeSetterTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(TypeSetterTransformer::class, 'configureOptions')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(TypeSetterTransformer::class, 'getCode')]
 class TypeSetterTransformerTest extends TestCase
 {
     /**
@@ -66,11 +65,6 @@ class TypeSetterTransformerTest extends TestCase
         $this->expectException(InvalidOptionsException::class);
 
         $this->resolveOptions($transformer, 'resource');
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $this->assertSame('type_setter', (new TypeSetterTransformer())->getCode());
     }
 
     /**

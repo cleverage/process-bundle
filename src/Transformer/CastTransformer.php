@@ -32,11 +32,6 @@ class CastTransformer implements ConfigurableTransformerInterface
         return $value;
     }
 
-    public function getCode(): string
-    {
-        return 'cast';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired(['type']);

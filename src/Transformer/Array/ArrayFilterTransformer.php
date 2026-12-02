@@ -57,11 +57,6 @@ class ArrayFilterTransformer implements ConfigurableTransformerInterface
         return $result;
     }
 
-    public function getCode(): string
-    {
-        return 'array_filter';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $this->configureWrappedConditionOptions('condition', $resolver);

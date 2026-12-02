@@ -20,7 +20,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(ExplodeTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ExplodeTransformer::class, 'transform')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(ExplodeTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ExplodeTransformer::class, 'configureOptions')]
 class ExplodeTransformerTest extends TestCase
 {
@@ -49,15 +48,6 @@ class ExplodeTransformerTest extends TestCase
         $result = $transformer->transform(null, ['delimiter' => ',']);
 
         $this->assertEquals([], $result);
-    }
-
-    public function testGetCode(): void
-    {
-        $transformer = new ExplodeTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('explode', $code);
     }
 
     public function testConfigureOptions(): void

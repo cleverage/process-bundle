@@ -123,9 +123,11 @@ bundle configures them:
   usages), with a `monolog.logger` tag on the `cleverage_process_task` channel;
 - services implementing `CleverAge\ProcessBundle\Transformer\TransformerInterface` get the `cleverage.transformer` tag
   (needed by the transformer registry) and a `monolog.logger` tag on the `cleverage_process_transformer` channel. Add
-  the `#[CleverAge\ProcessBundle\Attribute\AsTransformer(code: '...')]` attribute to their class, with the code returned
-  by `getCode()`: the transformer is then only instantiated when a process uses it (see
-  [transformers](03-custom_tasks.md#transformers)).
+  the `#[CleverAge\ProcessBundle\Attribute\AsTransformer(code: '...')]` attribute to their class to give their code: the
+  transformer is then only instantiated when a process uses it (see [transformers](03-custom_tasks.md#transformers)). A
+  transformer autoconfigured without this attribute fails the container compilation, even when it is only injected in a
+  task: give it a code, or disable its autoconfiguration (`autoconfigure: false` on its service definition, declared
+  after the `App\:` resource).
 
 Without autoconfiguration, declare these settings yourself:
 
@@ -135,7 +137,7 @@ services:
     App\Transformer\VatTransformer:                # One definition per transformer, for its code
         autowire: true
         tags:
-            - { name: cleverage.transformer, code: app_vat } # Needed by the transformer registry, code returned by getCode()
+            - { name: cleverage.transformer, code: app_vat } # Needed by the transformer registry, with its code
             - { name: monolog.logger, channel: cleverage_process_transformer } # Optional, see logging
 
     App\Task\:

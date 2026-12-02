@@ -19,7 +19,6 @@ use Symfony\Component\VarDumper\VarDumper;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(DebugTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(DebugTransformer::class, 'transform')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(DebugTransformer::class, 'getCode')]
 class DebugTransformerTest extends TestCase
 {
     public function testTransform(): void
@@ -40,14 +39,5 @@ class DebugTransformerTest extends TestCase
 
         $this->assertSame($value, $transformedValue);
         $this->assertSame([$value], $dumped);
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $transformer = new DebugTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('dump', $code);
     }
 }

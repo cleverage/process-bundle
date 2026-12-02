@@ -20,11 +20,6 @@ use PHPUnit\Framework\TestCase;
 #[\PHPUnit\Framework\Attributes\CoversClass(ArrayLastTransformer::class)]
 class ArrayLastTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('array_last', (new ArrayLastTransformer())->getCode());
-    }
-
     /**
      * @return iterable<string, array{array<mixed>, mixed}>
      */

@@ -29,6 +29,13 @@ interface TransformerRegistryInterface
     public function getTransformers(): array;
 
     /**
+     * Gives the codes of the transformers, without instantiating them.
+     *
+     * @return list<string>
+     */
+    public function getTransformerCodes(): array;
+
+    /**
      * @throws MissingTransformerException when the transformer does not exist
      */
     public function getTransformer(string $code): TransformerInterface;

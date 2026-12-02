@@ -91,12 +91,4 @@ class ExpressionLanguageMapTransformer implements ConfigurableTransformerInterfa
 
         return null;
     }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'expression_language_map';
-    }
 }
