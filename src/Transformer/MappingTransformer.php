@@ -15,7 +15,7 @@ namespace CleverAge\ProcessBundle\Transformer;
 
 use CleverAge\ProcessBundle\Exception\TransformerException;
 use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
-use CleverAge\ProcessBundle\Registry\TransformerRegistry;
+use CleverAge\ProcessBundle\Registry\TransformerRegistryInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Options;
@@ -26,15 +26,13 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
  * Maps properties of an array/object to an other array/object.
- *
- * @final since 5.4
  */
-class MappingTransformer implements ConfigurableTransformerInterface
+final class MappingTransformer implements ConfigurableTransformerInterface
 {
     use TransformerTrait;
 
     public function __construct(
-        TransformerRegistry $transformerRegistry,
+        TransformerRegistryInterface $transformerRegistry,
         protected LoggerInterface $logger,
         protected PropertyAccessorInterface $accessor,
     ) {

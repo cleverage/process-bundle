@@ -16,16 +16,14 @@ namespace CleverAge\ProcessBundle\Transformer;
 use CleverAge\ProcessBundle\Context\ContextualOptionResolver;
 use CleverAge\ProcessBundle\Exception\InvalidArgumentException;
 use CleverAge\ProcessBundle\Exception\LogicException;
-use CleverAge\ProcessBundle\Registry\TransformerRegistry;
+use CleverAge\ProcessBundle\Registry\TransformerRegistryInterface;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * A generic class that can be used to create configuration-driven transformer instances.
- *
- * @final since 5.4
  */
-class GenericTransformer implements ConfigurableTransformerInterface
+final class GenericTransformer implements ConfigurableTransformerInterface
 {
     use TransformerTrait;
 
@@ -43,7 +41,7 @@ class GenericTransformer implements ConfigurableTransformerInterface
 
     public function __construct(
         protected ContextualOptionResolver $contextualOptionResolver,
-        TransformerRegistry $transformerRegistry,
+        TransformerRegistryInterface $transformerRegistry,
     ) {
         $this->transformerRegistry = $transformerRegistry;
     }

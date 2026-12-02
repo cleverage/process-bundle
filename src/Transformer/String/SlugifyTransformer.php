@@ -22,10 +22,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Slugify a value.
- *
- * @final since 5.4
  */
-class SlugifyTransformer implements ConfigurableTransformerInterface
+final class SlugifyTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options

@@ -23,10 +23,8 @@ use Psr\Log\LogLevel;
 
 /**
  * Build and holds all the process configurations.
- *
- * @final since 5.4
  */
-class ProcessConfigurationRegistry implements ProcessConfigurationRegistryInterface
+final class ProcessConfigurationRegistry implements ProcessConfigurationRegistryInterface
 {
     /**
      * @var array<string, ProcessConfiguration>

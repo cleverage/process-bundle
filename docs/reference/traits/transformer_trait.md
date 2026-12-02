@@ -48,7 +48,8 @@ transformers:
 
 ## Usage
 
-* Set the `$transformerRegistry` property with the `TransformerRegistry` service (e.g. in the constructor)
+* Set the `$transformerRegistry` property with the transformer registry (`TransformerRegistryInterface`, e.g. in the
+  constructor)
 * Call `TransformerTrait::configureTransformersOptions` with your own `OptionsResolver`. You can change `$optionName`
   if you want a custom option name
 * Call `TransformerTrait::applyTransformers` with the resolved transformer option (i.e. `$options['transformers']`)

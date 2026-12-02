@@ -18,10 +18,8 @@ use CleverAge\ProcessBundle\Model\ProcessState;
 
 /**
  * Iterates from the input of the previous task.
- *
- * @final since 5.4
  */
-class InputIteratorTask extends AbstractIterableOutputTask
+final class InputIteratorTask extends AbstractIterableOutputTask
 {
     protected function initializeIterator(ProcessState $state): \Iterator
     {

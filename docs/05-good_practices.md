@@ -108,15 +108,14 @@ The classes meant to be extended are the abstract ones (`AbstractConfigurableTas
 a base by other tasks (`FileReaderTask`, `LineReaderTask`, `FolderBrowserTask`, `CsvReaderTask`, `InputCsvReaderTask`
 and `Filesystem\CsvResource`).
 
-The other classes are marked `@final since 5.4`, they will be `final` in v6.0: the engine (`ProcessManager`, the
-registries, `ContextualOptionResolver`), the models (`ProcessState`, the configurations, the events) and the concrete
-tasks and transformers. Extending one of them triggers a deprecation (with the Symfony `DebugClassLoader`, enabled by
-`symfony/error-handler` in debug mode). Instead:
+The other classes are `final`: the engine (`ProcessManager`, the registries, `ContextualOptionResolver`), the models
+(`ProcessState`, the configurations, the events) and the concrete tasks and transformers. Instead of extending them:
 
 - write your own task (extending `AbstractConfigurableTask`) or transformer, and inject the services of the bundle you
   need;
-- [decorate](https://symfony.com/doc/current/service_container/service_decoration.html) a service, or listen to the
-  process [events](04-advanced_workflow.md);
+- [decorate](https://symfony.com/doc/current/service_container/service_decoration.html) a service having an
+  interface (`ProcessManagerInterface`, the registries; not `ContextualOptionResolver`), or listen to the process
+  [events](04-advanced_workflow.md);
 - chain existing tasks and transformers in the process configuration.
 
 The classes marked `@internal` (the dependency injection compiler passes, the commands, the event listeners, the Monolog

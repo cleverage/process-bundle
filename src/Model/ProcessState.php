@@ -21,25 +21,23 @@ use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 
 /**
  * Used to pass information between tasks.
- *
- * @final since 5.4
  */
-class ProcessState
+final class ProcessState
 {
-    final public const array STATUS = [
+    public const array STATUS = [
         self::STATUS_NEW,
         self::STATUS_PENDING,
         self::STATUS_PROCESSING,
         self::STATUS_RESOLVED,
     ];
 
-    final public const string STATUS_NEW = 'new';
+    public const string STATUS_NEW = 'new';
 
-    final public const string STATUS_PENDING = 'pending';
+    public const string STATUS_PENDING = 'pending';
 
-    final public const string STATUS_PROCESSING = 'processing';
+    public const string STATUS_PROCESSING = 'processing';
 
-    final public const string STATUS_RESOLVED = 'resolved';
+    public const string STATUS_RESOLVED = 'resolved';
 
     protected TaskConfiguration $taskConfiguration;
 

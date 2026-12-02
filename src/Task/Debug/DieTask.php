@@ -20,10 +20,8 @@ use CleverAge\ProcessBundle\Model\TaskInterface;
  * Class DieTask.
  *
  * Stops the process brutally
- *
- * @final since 5.4
  */
-class DieTask implements TaskInterface
+final class DieTask implements TaskInterface
 {
     public function execute(ProcessState $state): never
     {

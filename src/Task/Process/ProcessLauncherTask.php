@@ -20,7 +20,7 @@ use CleverAge\ProcessBundle\Model\FlushableTaskInterface;
 use CleverAge\ProcessBundle\Model\IterableTaskInterface;
 use CleverAge\ProcessBundle\Model\ProcessState;
 use CleverAge\ProcessBundle\Model\SubprocessInstance;
-use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
+use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistryInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -29,10 +29,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Launch a new process for each input received, input must be a scalar, a resource or a \Traversable.
- *
- * @final since 5.4
  */
-class ProcessLauncherTask extends AbstractConfigurableTask implements FlushableTaskInterface, IterableTaskInterface, FinalizableTaskInterface
+final class ProcessLauncherTask extends AbstractConfigurableTask implements FlushableTaskInterface, IterableTaskInterface, FinalizableTaskInterface
 {
     /** Seconds given to the sub-processes to stop after SIGTERM, before SIGKILL */
     protected const int STOP_TIMEOUT = 5;
@@ -58,7 +56,7 @@ class ProcessLauncherTask extends AbstractConfigurableTask implements FlushableT
      */
     public function __construct(
         protected LoggerInterface $logger,
-        protected ProcessConfigurationRegistry $processRegistry,
+        protected ProcessConfigurationRegistryInterface $processRegistry,
         protected string $consolePath,
         protected ?string $environment = null,
     ) {

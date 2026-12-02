@@ -20,12 +20,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Process\Process;
 
-/**
- * @final since 5.4
- */
-class SubprocessInstance
+final class SubprocessInstance
 {
-    final public const string OPTION_JSON_BUFFERING = 'json-buffering';
+    public const string OPTION_JSON_BUFFERING = 'json-buffering';
 
     protected Process $process;
 

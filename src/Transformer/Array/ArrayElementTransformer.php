@@ -18,10 +18,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Return the nth element of an array.
- *
- * @final since 5.4
  */
-class ArrayElementTransformer implements ConfigurableTransformerInterface
+final class ArrayElementTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options

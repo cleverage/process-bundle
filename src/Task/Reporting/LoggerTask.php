@@ -23,10 +23,8 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
  * Class LoggerTask.
  *
  * Add custom log in state
- *
- * @final since 5.4
  */
-class LoggerTask extends AbstractConfigurableTask
+final class LoggerTask extends AbstractConfigurableTask
 {
     public function __construct(
         protected LoggerInterface $logger,

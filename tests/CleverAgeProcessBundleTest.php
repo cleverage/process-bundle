@@ -50,21 +50,4 @@ class CleverAgeProcessBundleTest extends TestCase
     {
         self::assertSame(\dirname(__DIR__), (new CleverAgeProcessBundle())->getPath());
     }
-
-    /**
-     * A class extending the bundle (deprecated, @final since 5.4) in another directory still loads its services.
-     */
-    public function testSubclassLoadsTheServicesOfTheBundle(): void
-    {
-        // @phpstan-ignore class.extendsFinalByPhpDoc
-        $bundle = new class extends CleverAgeProcessBundle {};
-        $container = new ContainerBuilder();
-        $container->setParameter('kernel.environment', 'test');
-        $container->setParameter('kernel.build_dir', sys_get_temp_dir());
-
-        $bundle->getContainerExtension()->load([], $container);
-
-        self::assertSame(\dirname(__DIR__), $bundle->getPath());
-        self::assertTrue($container->hasDefinition('cleverage_process.manager.process'));
-    }
 }

@@ -18,10 +18,8 @@ use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 
 /**
  * Read and write CSV files through a simple API.
- *
- * @final since 5.4
  */
-class CsvFile extends CsvResource
+final class CsvFile extends CsvResource
 {
     /**
      * @param string            $filePath  Also accept a resource

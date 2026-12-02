@@ -21,7 +21,7 @@ use CleverAge\ProcessBundle\Model\BlockingTaskInterface;
 use CleverAge\ProcessBundle\Model\FlushableTaskInterface;
 use CleverAge\ProcessBundle\Model\IterableTaskInterface;
 use CleverAge\ProcessBundle\Model\TaskInterface;
-use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
+use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistryInterface;
 use CleverAge\ProcessBundle\Registry\TaskRegistryInterface;
 use CleverAge\ProcessBundle\Task\Process\ProcessExecutorTask;
 use CleverAge\ProcessBundle\Task\Process\ProcessLauncherTask;
@@ -64,7 +64,7 @@ class ProcessHelpCommand extends Command
     protected const int INDENT_SIZE = 4;
 
     public function __construct(
-        protected ProcessConfigurationRegistry $processConfigRegistry,
+        protected ProcessConfigurationRegistryInterface $processConfigRegistry,
         protected TaskRegistryInterface $taskRegistry,
     ) {
         parent::__construct();

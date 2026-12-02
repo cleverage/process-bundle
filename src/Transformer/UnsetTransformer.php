@@ -19,10 +19,8 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
  * Unset a given property.
- *
- * @final since 5.4
  */
-class UnsetTransformer implements ConfigurableTransformerInterface
+final class UnsetTransformer implements ConfigurableTransformerInterface
 {
     use ConditionTrait;
 
