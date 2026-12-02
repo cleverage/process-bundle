@@ -26,7 +26,7 @@ Options
 
 | Code        | Type     | Required | Default | Description                                                                                                          |
 |-------------|----------|:--------:|---------|----------------------------------------------------------------------------------------------------------------------|
-| `file_path` | `string` |  **X**   |         | Path of the YAML file to read. An `UnexpectedValueException` is thrown at initialization if the file does not exist (with process-bundle v5, the process fails when the task is first executed, see [initializable tasks](../../02-task_types.md#initializable-tasks)) |
+| `file_path` | `string` |  **X**   |         | Path of the YAML file to read. An `UnexpectedValueException` is thrown at initialization if the file does not exist (the process fails before any task is executed, see [initializable tasks](../../02-task_types.md#initializable-tasks)) |
 
 Examples
 --------

@@ -179,6 +179,24 @@ The former names of the codes with a dash, with underscores instead of dashes, a
 - the `process_options` option of the `process_launcher` task is removed (deprecated, a non-empty value already threw):
   remove it from your process configurations, an `UndefinedOptionsException` is thrown otherwise.
 
+### Behaviours announced by the deprecations
+
+- an exception thrown by the `initialize()` method of a task (e.g. options that cannot be resolved) makes the process
+  fail before any task is executed, with a `ProcessFailedException` whose previous exception is the one thrown (it was
+  logged, deprecated since 5.1, and the process only failed when the task was first executed, or ended normally when it
+  was never reached): fix the configuration of the task;
+- the `event_dispatcher` task with an `event_name` no longer dispatches its event under the
+  `CleverAge\ProcessBundle\Event\EventDispatcherTaskEvent` class name too (deprecated since 5.1): its listeners must
+  listen to the `event_name`;
+- in the `mapping` transformer, a target property of an array destination that is neither a simple property name nor
+  an index notation (e.g. `address.city`, `address[city]`) throws an `UnexpectedValueException` (it was set as a
+  literal key, deprecated since 5.2): write `[address.city]` to keep the literal key, or `[address][city]` for a nested
+  array;
+- the `additional_parameters` option of the `callback` transformer is removed (deprecated since 2.0.4): rename it
+  `right_parameters`, an `UndefinedOptionsException` is thrown otherwise;
+- a negative `flush_every` option of the `counter` task is rejected with an `InvalidOptionsException` (it worked as
+  its absolute value, deprecated since 5.10): use a positive integer.
+
 ## v5.10
 
 ### Stop strategy and error branch ending on a stop

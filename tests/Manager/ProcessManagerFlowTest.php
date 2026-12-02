@@ -226,22 +226,22 @@ class ProcessManagerFlowTest extends TestCase
     }
 
     /**
-     * A task whose initialization has failed (deprecated) stays stopped: none of its executions goes on.
+     * The initialization failure of a task makes the process fail before any task is executed.
      */
-    public function testATaskWhoseInitializationHasFailedStaysStopped(): void
+    public function testAnInitializationFailureMakesTheProcessFailBeforeAnyExecution(): void
     {
-        set_error_handler(static fn (): bool => true, \E_USER_DEPRECATED);
         try {
             $this->execute([
                 'items' => ['type' => 'iterable', 'items' => [1, 2], 'outputs' => ['bad']],
                 'bad' => ['type' => 'failed_initialization', 'outputs' => ['after']],
                 'after' => [],
             ]);
-        } finally {
-            restore_error_handler();
+            self::fail('No exception thrown');
+        } catch (ProcessFailedException $exception) {
+            self::assertSame('Invalid configuration', $exception->getPrevious()?->getMessage());
         }
 
-        self::assertSame(['bad:execute:1'], $this->getExecutions());
+        self::assertSame([], $this->getExecutions());
     }
 
     /**

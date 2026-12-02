@@ -106,14 +106,6 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
      */
     protected ?\WeakMap $loggedStates = null;
 
-    /**
-     * Tasks whose initialization has failed (deprecated since 5.1), indexed by task configuration (spl_object_id()):
-     * they stay stopped.
-     *
-     * @var array<int, TaskConfiguration>
-     */
-    protected array $failedInitializations = [];
-
     protected ?ProcessHistory $processHistory = null;
 
     protected ?TaskConfiguration $taskConfiguration = null;
@@ -148,7 +140,6 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
         $this->locks = [];
         $this->endPointOutputs = new \WeakMap();
         $this->loggedStates = null;
-        $this->failedInitializations = [];
         $this->processHistory = null;
         $this->taskConfiguration = null;
     }
@@ -261,13 +252,11 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
         try {
             $this->checkProcess($processConfiguration);
 
-            // First initialize the whole stack in a linear way, tasks are initialized in the order they are configured
+            // First initialize the whole stack in a linear way, tasks are initialized in the order they are configured.
+            // An initialization failure makes the process fail before any task is executed: the task is not finalized
             foreach ($processConfiguration->getTaskConfigurations() as $taskConfiguration) {
                 $this->initialize($taskConfiguration);
-                // A task whose initialization has failed is stopped: it is not finalized if the process fails
-                if (!$taskConfiguration->getState()->isStopped()) {
-                    $tasksToFinalize[spl_object_id($taskConfiguration)] = $taskConfiguration;
-                }
+                $tasksToFinalize[spl_object_id($taskConfiguration)] = $taskConfiguration;
             }
 
             // If defined, set the input of a task
@@ -299,7 +288,7 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
                 // Never finalized twice, even if the process fails after this point
                 unset($tasksToFinalize[spl_object_id($taskConfiguration)]);
                 $state = $taskConfiguration->getState();
-                // Already failed (initialization failure of a task never reached): not a finalization failure
+                // Already failed (e.g. a task whose error branch has stopped the process): not a finalization failure
                 $failedBefore = $state->isStopped() && $state->getException() instanceof \Throwable;
                 $this->finalize($taskConfiguration);
                 if (!$failedBefore && !$finalizationError instanceof \Throwable
@@ -343,7 +332,6 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
             foreach ($processConfiguration->getTaskConfigurations() as $taskConfiguration) {
                 $this->removeProcessedIterable($taskConfiguration);
                 $this->removeProcessedBlocking($taskConfiguration);
-                unset($this->failedInitializations[spl_object_id($taskConfiguration)]);
             }
         }
 
@@ -418,16 +406,11 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
                 ];
                 $this->taskLogger->critical($e->getMessage(), $logContext);
                 $state->stop($e);
-                $this->failedInitializations[spl_object_id($taskConfiguration)] = $taskConfiguration;
-                // @deprecated since 5.1, in v6.0 the process will fail right away, before any task is executed
-                trigger_deprecation(
-                    'cleverage/process-bundle',
-                    '5.1',
-                    'The initialization of the task "%s" of the process "%s" has failed with message "%s". Going on with the process after an initialization failure is deprecated: in v6.0, the process will fail before executing any task.',
-                    $taskConfiguration->getCode(),
-                    $state->getProcessConfiguration()->getCode(),
-                    $e->getMessage(),
-                );
+                $this->handleState($state);
+
+                // The process fails before any task is executed. The failing task is kept for the logs of the
+                // failure, execute() restores the task of the parent process
+                throw ProcessFailedException::create($state->getProcessConfiguration()->getCode(), $taskConfiguration->getCode(), $e);
             }
         }
         $this->handleState($taskConfiguration->getState());
@@ -544,13 +527,9 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
         $state = $taskConfiguration->getState();
 
         // A stop only stops the flow it happened in: a later execution of the task (from another root task, by a
-        // blocking task proceeded or a flushable task flushed after the stop...) goes on. Except for a task whose
-        // initialization has failed (deprecated), and for an iterable task, whose iteration has been interrupted (it
-        // would resume it)
-        if ($state->isStopped()
-            && !$task instanceof IterableTaskInterface
-            && !isset($this->failedInitializations[spl_object_id($taskConfiguration)])
-        ) {
+        // blocking task proceeded or a flushable task flushed after the stop...) goes on. Except for an iterable task,
+        // whose iteration has been interrupted (it would resume it)
+        if ($state->isStopped() && !$task instanceof IterableTaskInterface) {
             $state->setStopped(false);
         }
 

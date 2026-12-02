@@ -37,17 +37,6 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 #[\PHPUnit\Framework\Attributes\UsesClass(TransformerException::class)]
 class MappingTransformerTest extends TestCase
 {
-    /**
-     * @var list<string>
-     */
-    private array $deprecations = [];
-
-    protected function setUp(): void
-    {
-        // The deprecation is triggered once per PHP process
-        (new \ReflectionProperty(MappingTransformer::class, 'deprecatedLiteralKeys'))->setValue(null, []);
-    }
-
     public function testMappingIsRequired(): void
     {
         $this->expectException(MissingOptionsException::class);
@@ -495,7 +484,7 @@ class MappingTransformerTest extends TestCase
         $transformer->transform([], $options);
     }
 
-    public function testSimpleTargetPropertyIsAddedToAnArrayDestinationWithoutDeprecation(): void
+    public function testSimpleTargetPropertyIsAddedToAnArrayDestination(): void
     {
         $transformer = $this->createTransformer();
         $options = $this->resolveOptions($transformer, [
@@ -504,10 +493,9 @@ class MappingTransformerTest extends TestCase
             ],
         ]);
 
-        $result = $this->transformCollectingDeprecations($transformer, ['field' => 'value'], $options);
+        $result = $transformer->transform(['field' => 'value'], $options);
 
         self::assertSame(['field2' => 'value'], $result);
-        self::assertSame([], $this->deprecations);
     }
 
     /**
@@ -521,7 +509,7 @@ class MappingTransformerTest extends TestCase
     }
 
     #[DataProvider('nonSimpleArrayTargetPropertyProvider')]
-    public function testNonSimpleTargetPropertyOfAnArrayDestinationIsDeprecated(string $targetProperty): void
+    public function testNonSimpleTargetPropertyOfAnArrayDestinationIsRejected(string $targetProperty): void
     {
         $transformer = $this->createTransformer();
         $options = $this->resolveOptions($transformer, [
@@ -530,17 +518,13 @@ class MappingTransformerTest extends TestCase
             ],
         ]);
 
-        $result = $this->transformCollectingDeprecations($transformer, ['field' => 'value'], $options);
-        // Once per target property: it was triggered for each item
-        $this->transformCollectingDeprecations($transformer, ['field' => 'other'], $options);
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage("The target property '{$targetProperty}' cannot be set in an array destination: use '[{$targetProperty}]' for a literal key, or the index notation for nested arrays (e.g. '[a][b]').");
 
-        self::assertSame([$targetProperty => 'value'], $result);
-        self::assertSame([
-            "Since cleverage/process-bundle 5.2: Setting the target property '{$targetProperty}' as a literal key of an array destination is deprecated, it will throw an \\UnexpectedValueException in v6.0. Use '[{$targetProperty}]' to keep a literal key, or the index notation for nested arrays (e.g. '[a][b]').",
-        ], $this->deprecations);
+        $transformer->transform(['field' => 'value'], $options);
     }
 
-    public function testIndexNotationKeepsALiteralKeyWithoutDeprecation(): void
+    public function testIndexNotationKeepsALiteralKey(): void
     {
         $transformer = $this->createTransformer();
         $options = $this->resolveOptions($transformer, [
@@ -550,10 +534,9 @@ class MappingTransformerTest extends TestCase
             ],
         ]);
 
-        $result = $this->transformCollectingDeprecations($transformer, ['field' => 'value'], $options);
+        $result = $transformer->transform(['field' => 'value'], $options);
 
         self::assertSame(['field2.child' => 'value', 'field3' => ['child' => 'value']], $result);
-        self::assertSame([], $this->deprecations);
     }
 
     public function testKeepInputCopiesAnArrayInput(): void
@@ -697,23 +680,6 @@ class MappingTransformerTest extends TestCase
                 $this->records[] = ['level' => $level, 'message' => (string) $message, 'context' => $context];
             }
         };
-    }
-
-    /**
-     * @param array<string, mixed> $options
-     */
-    private function transformCollectingDeprecations(MappingTransformer $transformer, mixed $value, array $options): mixed
-    {
-        set_error_handler(function (int $errno, string $errstr): bool {
-            $this->deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            return $transformer->transform($value, $options);
-        } finally {
-            restore_error_handler();
-        }
     }
 
     /**

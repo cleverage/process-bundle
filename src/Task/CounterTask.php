@@ -67,19 +67,8 @@ class CounterTask extends AbstractConfigurableTask implements FlushableTaskInter
         $resolver->setRequired(['flush_every']);
         $resolver->setAllowedTypes('flush_every', ['int']);
         $resolver->setNormalizer('flush_every', static function (Options $options, int $value): int {
-            // Modulo by zero
-            if (0 === $value) {
-                throw new InvalidOptionsException('The option "flush_every" of the counter task must be a positive integer (the count is output every "flush_every" executions), 0 given.');
-            }
-            // Works as its absolute value (sign of the modulo)
-            if ($value < 0) {
-                trigger_deprecation(
-                    'cleverage/process-bundle',
-                    '5.10',
-                    'A negative "flush_every" option of the counter task (%d) is deprecated, it works as %d: use a positive integer. It will be rejected in v6.0.',
-                    $value,
-                    -$value,
-                );
+            if ($value <= 0) {
+                throw new InvalidOptionsException(\sprintf('The option "flush_every" of the counter task must be a positive integer (the count is output every "flush_every" executions), %d given.', $value));
             }
 
             return $value;
