@@ -64,7 +64,7 @@ final class TransformerLocatorCompilerPass implements CompilerPassInterface
                 $class = $container->getDefinition($id)->getClass() ?? $id;
                 if (str_starts_with($class, 'CleverAge\\ProcessBundle\\')) {
                     // A transformer of the bundle redeclared by the application: its tag, with its code, is lost
-                    throw new InvalidArgumentException(\sprintf('The "%s" transformer service (%s) is tagged "cleverage.transformer" without a "code" attribute: a transformer of the bundle redeclared in the application must keep the tag of the bundle, with its code ({ name: cleverage.transformer, code: ... }, see the config/services/transformer.yaml file of the bundle).', $id, $class));
+                    throw new InvalidArgumentException(\sprintf('The "%s" transformer service (%s) is tagged "cleverage.transformer" without a "code" attribute: a transformer of the bundle redeclared in the application must keep the tag of the bundle, with its code ({ name: cleverage.transformer, code: ... }, see the config/services/transformer.php file of the bundle).', $id, $class));
                 }
                 throw new InvalidArgumentException(\sprintf('The "%s" transformer service (%s) is tagged "cleverage.transformer" without a "code" attribute: add the #[AsTransformer(code: \'...\')] attribute to its class or the "code" attribute to its tag ({ name: cleverage.transformer, code: ... }), or disable its autoconfiguration if it is not a transformer of the registry.', $id, $class));
             }

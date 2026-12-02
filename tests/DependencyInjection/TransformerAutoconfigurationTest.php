@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection;
 
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\TransformerLocatorCompilerPass;
 use CleverAge\ProcessBundle\Tests\Fixtures\AttributedTransformer;
 use CleverAge\ProcessBundle\Tests\Fixtures\NotAttributedTransformer;
@@ -64,7 +63,7 @@ class TransformerAutoconfigurationTest extends TestCase
     private function createContainer(string $class): ContainerBuilder
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([[]], $container);
+        ExtensionLoader::load([[]], $container);
         $container->register($class)->setAutoconfigured(true);
 
         return $container;

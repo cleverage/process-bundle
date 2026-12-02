@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection;
 
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
 use CleverAge\ProcessBundle\Transformer\GenericTransformer;
 use CleverAge\ProcessBundle\Transformer\TransformerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -31,7 +30,7 @@ class TransformerCodesTest extends TestCase
     public function testEveryTransformerIsRegisteredWithItsCode(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([[
+        ExtensionLoader::load([[
             'generic_transformers' => ['app_generic' => ['transformers' => ['trim' => []]]],
         ]], $container);
         // The class of the services whose id is the class name, as when the container is compiled

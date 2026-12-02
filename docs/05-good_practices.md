@@ -119,6 +119,6 @@ tasks and transformers. Extending one of them triggers a deprecation (with the S
   process [events](04-advanced_workflow.md);
 - chain existing tasks and transformers in the process configuration.
 
-The classes marked `@internal` (the dependency injection extension, configuration and compiler passes, the commands, the
-event listeners, the Monolog processors, `ProcessLogger`, `TaskLogger` and `PhpFunctionProvider`) are not part of the
-public API: they can change in any version.
+The classes marked `@internal` (the dependency injection compiler passes, the commands, the event listeners, the Monolog
+processors, `ProcessLogger`, `TaskLogger` and `PhpFunctionProvider`) are not part of the public API: they can change in
+any version.

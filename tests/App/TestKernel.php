@@ -21,9 +21,11 @@ use CleverAge\ProcessBundle\Registry\TransformerRegistry;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\HttpKernel\Kernel;
-use Symfony\Component\Yaml\Yaml;
 
 /**
  * Application used by the integration tests: the bundle with FrameworkBundle, a process referencing every task of the
@@ -55,18 +57,18 @@ final class TestKernel extends Kernel
     }
 
     /**
-     * Codes of the tasks of the bundle (cleverage.task tags of config/services/task.yaml).
+     * Codes of the tasks of the bundle (cleverage.task tags of config/services/task.php).
      *
      * @return list<string>
      */
     public static function getTaskCodes(): array
     {
-        /** @var array{services: array<string, array{tags?: list<array{name?: string, code?: string}|string>}|string|null>} $config */
-        $config = Yaml::parseFile(\dirname(__DIR__, 2).'/config/services/task.yaml', Yaml::PARSE_CUSTOM_TAGS);
+        $container = new ContainerBuilder();
+        (new PhpFileLoader($container, new FileLocator(\dirname(__DIR__, 2).'/config/services')))->load('task.php');
         $codes = [];
-        foreach ($config['services'] as $service) {
-            foreach (\is_array($service) ? $service['tags'] ?? [] : [] as $tag) {
-                if (\is_array($tag) && 'cleverage.task' === ($tag['name'] ?? null) && isset($tag['code'])) {
+        foreach ($container->findTaggedServiceIds('cleverage.task') as $tags) {
+            foreach ($tags as $tag) {
+                if (\is_string($tag['code'] ?? null)) {
                     $codes[] = $tag['code'];
                 }
             }

@@ -6,7 +6,7 @@ Class behind the transformers declared in the `cleverage_process.generic_transfo
 instance is created per declared generic transformer, and it simply applies a preconfigured chain of transformers,
 optionally parametrized by `contextual_options`.
 
-For each entry of `generic_transformers`, the bundle extension (`CleverAgeProcessExtension`) registers a private
+For each entry of `generic_transformers`, the bundle (`CleverAgeProcessBundle::loadExtension()`) registers a private
 service `CleverAge\ProcessBundle\Transformer\GenericTransformer\<code>`, tagged `cleverage.transformer` with its code
 (`code` attribute), and calls `initialize(<code>, <configuration>)` on it. It is then registered in the transformer
 registry like any other transformer, under the configured code (which must not collide with an existing transformer

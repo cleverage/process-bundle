@@ -14,6 +14,7 @@ Latest
 * [#428](https://github.com/cleverage/process-bundle/issues/428) Tests on PHPUnit 12.5 and 13 (PHPUnit 10 and 11 dropped), with the lowest dependencies on PHP 8.3 and 8.5.
 * [#510](https://github.com/cleverage/process-bundle/issues/510) Support PHP 8.6: tests on PHP 8.6 (lowest dependencies, highest with Symfony 7.4 and 8.x), PHPStan and Rector on PHP 8.6, `symfony/polyfill-php86` is required so that the PHP 8.6 functions can be used on PHP 8.3 to 8.5.
 * [#493](https://github.com/cleverage/process-bundle/issues/493) Documentation: the `constant()` function of the `evaluator` expressions is deprecated by Symfony 8.2 (a `ConstantFunctionProvider` must be registered), avoid it.
+* [#277](https://github.com/cleverage/process-bundle/issues/277) `CleverAgeProcessBundle` extends `AbstractBundle`: the configuration tree (`configure()`) and the loading of the services (`loadExtension()`) move from the internal `Configuration` and `CleverAgeProcessExtension` classes, removed, to the bundle, and the service definitions are written in PHP (`config/services/*.php`, analysed by PHPStan, Rector and PHP-CS-Fixer) instead of YAML. Same configuration tree (root `cleverage_process`), same service ids and definitions. Update documentation and tests.
 
 v5.10
 -----
