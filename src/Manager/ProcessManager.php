@@ -183,8 +183,6 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
             );
             $this->processLogger->debug('Process start');
 
-            // The code of the configuration: a process executed by its former name (underscores instead of dashes, see
-            // DeprecatedCodeAliases) is the same process, the deprecation of the name is triggered here only
             $code = $this->processConfigurationRegistry->getProcessConfiguration($processCode)->getCode();
             // @deprecated since 5.6, in v6.0 an exception will be thrown
             if (\in_array($code, $this->runningProcessCodes, true)) {
@@ -646,8 +644,6 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
         if (!$this->lockFactory instanceof LockFactory) {
             throw new LogicException("The process {$processConfiguration->getCode()} is exclusive: it requires the lock.factory service of symfony/lock (framework.lock).");
         }
-        // Named after the code of the configuration: the deprecated name of a process (see DeprecatedCodeAliases)
-        // shares its lock
         $lock = $this->lockFactory->createLock(self::LOCK_PREFIX.$processConfiguration->getCode(), self::LOCK_TTL);
         if (!$lock->acquire()) {
             throw ProcessAlreadyRunningException::create($processConfiguration->getCode());

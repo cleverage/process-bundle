@@ -126,6 +126,44 @@ the container is compiled:
   only a `TaskRegistryInterface` (no more `ContainerInterface`, its `$container` property is removed);
 - `PublicTaskDeprecationCompilerPass` (internal) is removed.
 
+### Validation of the process configurations
+
+The configuration errors deprecated during v5 are rejected. Before upgrading, fix the deprecations of the 5.x logs or
+of `cache:clear` (they name the process and the task):
+
+- the `errors` key of the task configurations is removed (deprecated since 5.4): `cache:clear` fails with
+  `Unrecognized option "errors"`, rename it to `error_outputs`. `TaskConfiguration::getErrors()` (use
+  `getErrorOutputs()`) and the unused `TaskConfiguration::$logErrors` property are removed;
+- an `error_strategy` other than `skip` or `stop` fails the container compilation (`The error strategy "skp" of the task
+  "<task>" of the process "<process>" is unknown...`), instead of the process when the task failed; a value given by an
+  environment variable is still checked when the task fails;
+- an unknown task in the `outputs` / `error_outputs` of a task or in the `entry_point` / `end_point` of a process fails
+  the container compilation (`InvalidProcessConfigurationException`, `Unknown task '<task>' in the 'outputs' of the
+  task '<task>' (from process: <process>)`), instead of the process when it was executed;
+- a task listed several times in the `outputs` or the `error_outputs` of a task throws an
+  `InvalidProcessConfigurationException` when the process is resolved (it was executed once per occurrence): list it
+  once;
+- a shared service used by several tasks of the same process fails the container compilation (as in 5.5): declare it
+  `shared: false`;
+- the protected `ProcessConfigurationRegistry::checkTaskReferences()` no longer takes the `$errorOutputsKeys` argument.
+
+### Dashes in the codes
+
+The former names of the codes with a dash, with underscores instead of dashes, are no longer found (deprecated since
+5.7 and 5.10): use the codes as written in the configuration.
+
+- processes: `cleverage:process:execute demo.x_y`, a `process_executor` / `process_launcher` task, a schedule or a
+  launch of the UI process bundle using `demo.x_y` fails with the missing process exception: use `demo.x-y`;
+- tasks: a reference to `first_task` in an `entry_point`, `end_point`, `outputs` or `error_outputs` fails the container
+  compilation (unknown task reference): use `first-task`;
+- generic transformers: `to_upper` is no longer found for the generic transformer `to-upper`
+  (`MissingTransformerException`). In a generic transformer, a transformer code written with a dash is no longer
+  replaced by its former name with underscores (`array-first` is not found, write `array_first`), and a contextual
+  option with a dash is no longer given (`UndefinedOptionsException`) nor replaced (`{{ the_prefix }}` stays as is) by
+  its former name: write `the-prefix` and `{{ the-prefix }}`;
+- the second argument of the `TransformerRegistry` constructor (former names, internal) and the internal
+  `DeprecatedCodeAliases` class are removed.
+
 ## v5.10
 
 ### Stop strategy and error branch ending on a stop

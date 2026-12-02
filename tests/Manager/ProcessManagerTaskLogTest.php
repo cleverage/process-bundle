@@ -216,7 +216,6 @@ class ProcessManagerTaskLogTest extends TestCase
             'description' => '',
             'help' => '',
             'outputs' => $outputs,
-            'errors' => [],
             'error_outputs' => [],
             'error_strategy' => null,
             'log_level' => null,

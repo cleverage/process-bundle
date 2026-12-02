@@ -38,7 +38,6 @@ return static function (ContainerConfigurator $container): void {
     $services->set('cleverage_process.registry.transformer', TransformerRegistry::class)
         ->args([
             null, // Service locator of the transformers by code, see TransformerLocatorCompilerPass
-            [], // Former names of the generic transformers whose code has a dash, see CleverAgeProcessBundle::loadExtension()
         ]);
     $services->alias(TransformerRegistry::class, 'cleverage_process.registry.transformer');
     $services->alias(TransformerRegistryInterface::class, 'cleverage_process.registry.transformer');

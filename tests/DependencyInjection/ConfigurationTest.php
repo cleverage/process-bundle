@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection;
 
 use CleverAge\ProcessBundle\CleverAgeProcessBundle;
-use CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases;
+use CleverAge\ProcessBundle\Exception\InvalidProcessConfigurationException;
 use CleverAge\ProcessBundle\Tests\IgnoreDeprecationsTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -22,7 +22,7 @@ use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(CleverAgeProcessBundle::class)]
-#[\PHPUnit\Framework\Attributes\UsesClass(DeprecatedCodeAliases::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(InvalidProcessConfigurationException::class)]
 class ConfigurationTest extends TestCase
 {
     use IgnoreDeprecationsTrait;
@@ -76,29 +76,15 @@ class ConfigurationTest extends TestCase
         self::assertArrayNotHasKey('service', $task);
     }
 
-    public function testErrorsIsDeprecated(): void
+    public function testErrorsIsRejected(): void
     {
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Unrecognized option "errors"');
 
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $config = $this->process(['configurations' => ['test.process' => ['tasks' => [
-                'with_errors' => ['task' => 'transformer', 'errors' => 'error'],
-                'with_error_outputs' => ['task' => 'transformer', 'error_outputs' => 'error'],
-                'error' => ['task' => 'transformer'],
-            ]]]]);
-        } finally {
-            restore_error_handler();
-        }
-
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.4: The "errors" option of the task "cleverage_process.configurations.test.process.tasks.with_errors" is deprecated, use "error_outputs" instead. It will be removed in v6.0.'],
-            $deprecations
-        );
-        self::assertSame(['error'], $config['configurations']['test.process']['tasks']['with_errors']['errors']);
+        $this->process(['configurations' => ['test.process' => ['tasks' => [
+            'with_errors' => ['task' => 'transformer', 'errors' => 'error'],
+            'error' => ['task' => 'transformer'],
+        ]]]]);
     }
 
     /**
@@ -148,81 +134,72 @@ class ConfigurationTest extends TestCase
         );
     }
 
-    public function testUnknownErrorStrategyIsDeprecated(): void
+    public function testErrorStrategies(): void
     {
         $container = new ContainerBuilder();
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
+        ExtensionLoader::load([['configurations' => ['test.process' => ['tasks' => [
+            'default' => ['task' => 'transformer'],
+            'skip' => ['task' => 'transformer', 'error_strategy' => 'skip'],
+            'stop' => ['task' => 'transformer', 'error_strategy' => 'stop'],
+            // Placeholder of the environment variable, as given to the extension
+            'env' => ['task' => 'transformer', 'error_strategy' => $container->getParameterBag()->resolveValue('%env(APP_ERROR_STRATEGY)%')],
+        ]]]]], $container);
 
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            ExtensionLoader::load([['configurations' => ['test.process' => ['tasks' => [
-                'default' => ['task' => 'transformer'],
-                'skip' => ['task' => 'transformer', 'error_strategy' => 'skip'],
-                'stop' => ['task' => 'transformer', 'error_strategy' => 'stop'],
-                // Placeholder of the environment variable, as given to the extension
-                'env' => ['task' => 'transformer', 'error_strategy' => $container->getParameterBag()->resolveValue('%env(APP_ERROR_STRATEGY)%')],
-                'typo' => ['task' => 'transformer', 'error_strategy' => 'skp'],
-            ]]]]], $container);
-        } finally {
-            restore_error_handler();
-        }
-
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.4: The error strategy "skp" of the task "typo" of the process "test.process" is unknown, use "skip" or "stop" (or remove it to use the "default_error_strategy"). Unknown error strategies are deprecated, they will be rejected in v6.0.'],
-            $deprecations
-        );
+        $configurations = $container->getDefinition('cleverage_process.registry.process_configuration')->getArgument(0);
+        self::assertIsArray($configurations);
+        $tasks = $configurations['test.process']['tasks'];
+        self::assertSame([null, 'skip', 'stop'], [$tasks['default']['error_strategy'], $tasks['skip']['error_strategy'], $tasks['stop']['error_strategy']]);
     }
 
-    public function testUnknownTaskReferenceIsDeprecated(): void
+    public function testUnknownErrorStrategyIsRejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('The error strategy "skp" of the task "typo" of the process "test.process" is unknown, use "skip" or "stop" (or remove it to use the "default_error_strategy").');
+
+        ExtensionLoader::load([['configurations' => ['test.process' => ['tasks' => [
+            'typo' => ['task' => 'transformer', 'error_strategy' => 'skp'],
+        ]]]]], new ContainerBuilder());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function provideUnknownTaskReferences(): iterable
+    {
+        yield 'outputs' => [['tasks' => ['read' => ['task' => 'transformer', 'outputs' => ['missing']]]], "Unknown task 'missing' in the 'outputs' of the task 'read' (from process: test.process)"];
+        yield 'error_outputs' => [['tasks' => ['read' => ['task' => 'transformer', 'error_outputs' => ['missing']]]], "Unknown task 'missing' in the 'error_outputs' of the task 'read' (from process: test.process)"];
+        yield 'entry_point' => [['entry_point' => 'missing', 'tasks' => ['read' => ['task' => 'transformer']]], "Unknown task 'missing' in the 'entry_point' (from process: test.process)"];
+        yield 'end_point' => [['end_point' => 'missing', 'tasks' => ['read' => ['task' => 'transformer']]], "Unknown task 'missing' in the 'end_point' (from process: test.process)"];
+        // The former name of a task whose code has a dash (replaced by underscores before 5.7)
+        yield 'former name' => [['tasks' => ['read' => ['task' => 'transformer', 'outputs' => ['next_task']], 'next-task' => ['task' => 'transformer']]], "Unknown task 'next_task' in the 'outputs' of the task 'read' (from process: test.process)"];
+    }
+
+    /**
+     * @param array<string, mixed> $process
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideUnknownTaskReferences')]
+    public function testUnknownTaskReferenceFailsTheCompilation(array $process, string $message): void
+    {
+        $this->expectException(InvalidProcessConfigurationException::class);
+        $this->expectExceptionMessage($message);
+
+        ExtensionLoader::load([['configurations' => ['test.process' => $process]]], new ContainerBuilder());
+    }
+
+    public function testTaskReferenceToAnEnvironmentVariableIsCheckedAtRuntime(): void
     {
         $container = new ContainerBuilder();
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            ExtensionLoader::load([['configurations' => [
-                'test.valid' => [
-                    'entry_point' => 'first-task',
-                    'end_point' => 'last',
-                    'tasks' => [
-                        // Former name of "next-task": deprecated on its own when the process is resolved
-                        'first-task' => ['task' => 'transformer', 'outputs' => ['next_task'], 'error_outputs' => ['last']],
-                        'next-task' => ['task' => 'transformer', 'outputs' => ['last']],
-                        // Placeholder of the environment variable, as given to the extension
-                        'env' => ['task' => 'transformer', 'outputs' => [$container->getParameterBag()->resolveValue('%env(APP_NEXT_TASK)%')]],
-                        'last' => ['task' => 'transformer'],
-                    ],
-                ],
-                'test.invalid' => [
-                    'entry_point' => 'missing_entry',
-                    'end_point' => 'missing_end',
-                    'tasks' => [
-                        'read' => ['task' => 'transformer', 'outputs' => ['missing', 'write', 'missing'], 'error_outputs' => ['missing_error']],
-                        'write' => ['task' => 'transformer', 'errors' => ['missing_deprecated_error']],
-                    ],
-                ],
-            ]]], $container);
-        } finally {
-            restore_error_handler();
-        }
-
-        $suffix = ' is not a task of this process. Unknown task references are deprecated, they will be rejected when the container is compiled in v6.0 (the process already fails when it is executed).';
-        self::assertSame(
-            [
-                'Since cleverage/process-bundle 5.8: The task "missing" in the "outputs" of the task "read" of the process "test.invalid"'.$suffix,
-                'Since cleverage/process-bundle 5.8: The task "missing_error" in the "error_outputs" of the task "read" of the process "test.invalid"'.$suffix,
-                'Since cleverage/process-bundle 5.8: The task "missing_deprecated_error" in the "errors" of the task "write" of the process "test.invalid"'.$suffix,
-                'Since cleverage/process-bundle 5.8: The task "missing_entry" in the "entry_point" of the process "test.invalid"'.$suffix,
-                'Since cleverage/process-bundle 5.8: The task "missing_end" in the "end_point" of the process "test.invalid"'.$suffix,
+        ExtensionLoader::load([['configurations' => ['test.process' => [
+            'entry_point' => 'first-task',
+            'end_point' => 'last',
+            'tasks' => [
+                // Placeholder of the environment variable, as given to the extension
+                'first-task' => ['task' => 'transformer', 'outputs' => [$container->getParameterBag()->resolveValue('%env(APP_NEXT_TASK)%')], 'error_outputs' => ['last']],
+                'last' => ['task' => 'transformer'],
             ],
-            array_values(array_filter($deprecations, static fn (string $message): bool => str_contains($message, 'Unknown task references')))
-        );
+        ]]]], $container);
+
+        self::assertTrue($container->hasDefinition('cleverage_process.registry.process_configuration'));
     }
 
     public function testExclusive(): void

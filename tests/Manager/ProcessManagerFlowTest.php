@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\Manager;
 
-use CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases;
 use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
 use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
 use CleverAge\ProcessBundle\Context\ContextualOptionResolver;
@@ -57,7 +56,6 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 #[UsesClass(ProcessHistory::class)]
 #[UsesClass(ProcessState::class)]
 #[UsesClass(ProcessConfigurationRegistry::class)]
-#[UsesClass(DeprecatedCodeAliases::class)]
 class ProcessManagerFlowTest extends TestCase
 {
     /**
@@ -441,7 +439,6 @@ class ProcessManagerFlowTest extends TestCase
                 'description' => '',
                 'help' => '',
                 'outputs' => $task['outputs'] ?? [],
-                'errors' => [],
                 'error_outputs' => $task['error_outputs'] ?? [],
                 'error_strategy' => $task['error_strategy'] ?? null,
                 'log_level' => null,

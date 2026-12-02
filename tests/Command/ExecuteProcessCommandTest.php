@@ -35,7 +35,6 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 #[UsesClass(ProcessConfigurationRegistry::class)]
 #[UsesClass(ConsoleProcessEvent::class)]
 #[UsesClass(JsonStreamFile::class)]
-#[UsesClass(\CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases::class)]
 #[UsesClass(\CleverAge\ProcessBundle\Configuration\DidYouMean::class)]
 class ExecuteProcessCommandTest extends TestCase
 {
@@ -264,7 +263,6 @@ class ExecuteProcessCommandTest extends TestCase
                         'description' => '',
                         'help' => '',
                         'outputs' => [],
-                        'errors' => [],
                         'error_outputs' => [],
                         'error_strategy' => null,
                         'log_level' => null,

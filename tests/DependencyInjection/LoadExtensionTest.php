@@ -47,7 +47,6 @@ use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 #[CoversClass(CleverAgeProcessBundle::class)]
-#[UsesClass(\CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases::class)]
 #[UsesClass(AsTransformer::class)]
 #[UsesClass(AsTask::class)]
 class LoadExtensionTest extends TestCase
@@ -213,22 +212,13 @@ class LoadExtensionTest extends TestCase
         );
     }
 
-    /**
-     * The former names of the generic transformers whose code has a dash (dashes replaced by underscores before 5.7) are
-     * given to the transformer registry, as deprecated aliases.
-     */
-    public function testTheFormerNamesOfTheGenericTransformersAreGivenToTheRegistry(): void
+    public function testTheDashesOfTheGenericTransformerCodesAreKept(): void
     {
-        $transformer = ['transformers' => ['callback' => ['callback' => 'mb_strtoupper']]];
         $container = new ContainerBuilder();
-        ExtensionLoader::load([], $container);
-        self::assertSame([], $container->getDefinition('cleverage_process.registry.transformer')->getArgument(1));
+        ExtensionLoader::load([['generic_transformers' => ['to-upper' => ['transformers' => ['callback' => ['callback' => 'mb_strtoupper']]]]]], $container);
 
-        $container = new ContainerBuilder();
-        ExtensionLoader::load([['generic_transformers' => ['to-upper' => $transformer, 'plain' => $transformer]]], $container);
-
-        self::assertSame(['to_upper' => 'to-upper'], $container->getDefinition('cleverage_process.registry.transformer')->getArgument(1));
         self::assertTrue($container->hasDefinition(GenericTransformer::class.'\\to-upper'));
+        self::assertSame([['code' => 'to-upper']], $container->getDefinition(GenericTransformer::class.'\\to-upper')->getTag('cleverage.transformer'));
     }
 
     public function testTheDataQueueListenerIsDeprecated(): void

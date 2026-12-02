@@ -12,7 +12,6 @@ YAML Configuration
     options: <task options>
     outputs: <list of following task codes>
     error_outputs: <list of following task codes>
-    errors: <list of following task codes> # Deprecated, use error_outputs
     error_strategy: <skip|stop>
     log_level: <emergency|alert|critical|error|warning|notice|info|debug>
 ```
@@ -43,20 +42,17 @@ v6.0: use `task`.
 are replaced by the process [contextual values](../01-quick_start.md#contextual-values).
 
 **outputs**: optional list of following tasks, receiving the output of this task. It can be a simple string. A task
-listed several times is executed once per occurrence: this is deprecated since 5.7, and will throw an exception in 6.0
-(also for `error_outputs`). Each listed task must be a task of the same process (see
+listed several times throws an `InvalidProcessConfigurationException` when the process is resolved (also for
+`error_outputs`): list it once. Each listed task must be a task of the same process (see
 [invalid task references](01-process_definition.md#invalid-task-references)).
 
 **error_outputs**: optional list of following tasks, receiving the error output of this task (by default its input when
 an error occurs). It can be a simple string. See [errors and skips](../04-advanced_workflow.md#errors-and-skips).
 
-**errors**: **deprecated since 5.4, removed in v6.0**, use `error_outputs` (same behaviour). Defining both on the same
-task throws an exception.
-
 **error_strategy**: optional, either *skip* or *stop*. Defines if the process continues with the next input or stops
 when the task fails. When not defined, the global `default_error_strategy` is used (*stop* by default). Another value
-is deprecated since 5.4 (`E_USER_DEPRECATED` error when the container is compiled; the process fails with "Unknown
-error strategy" when the task fails), it will be rejected in v6.0.
+fails the container compilation; a value given by an environment variable is only checked when the task fails (the
+process fails with "Unknown error strategy").
 
 **log_level**: optional [RFC 5424](https://datatracker.ietf.org/doc/html/rfc5424) severity (emergency, alert, critical,
 error, warning, notice, info, debug) of the log record written on the `cleverage_process_task` channel when the task

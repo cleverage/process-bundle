@@ -168,8 +168,6 @@ A task may also control the flow without any error:
   `cleverage_process.fail`) and the command exits with code 0. The [StopTask](reference/tasks/stop_task.md) also flags
   the process history as stopped: the process ends as stopped on purpose, not as a failure
 
-The legacy `errors` key is a deprecated alias of `error_outputs` (defining both throws an exception).
-
 ### Wrapping execution in subprocesses
 
 A process can execute another process with the [ProcessExecutorTask](reference/tasks/process_executor_task.md): for
