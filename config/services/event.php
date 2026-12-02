@@ -13,16 +13,10 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use CleverAge\ProcessBundle\EventListener\DataQueueEventListener;
 use CleverAge\ProcessBundle\EventListener\SignalStopChecker;
 
 return static function (ContainerConfigurator $container): void {
     $services = $container->services();
-
-    // @phpstan-ignore classConstant.deprecatedClass (deprecated service, removed in v6.0)
-    $services->set('cleverage_process.event_listener.data_queue', DataQueueEventListener::class)
-        ->deprecate('cleverage/process-bundle', '5.4', 'The "%service_id%" service is deprecated, it will be removed in v6.0: write your own listener of the event dispatched by the event_dispatcher task.')
-        ->tag('kernel.event_listener', ['event' => 'cleverage_process.data_queue', 'method' => 'pushData']);
 
     $services->set('cleverage_process.event_listener.signal_stop_checker', SignalStopChecker::class)
         ->args([

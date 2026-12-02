@@ -54,7 +54,6 @@ Options
 | `sleep_on_finalize_interval`  | `int\|float` |          | `1`     | Time (in seconds) to wait at the end of **each** execution (each input) when no sub-process result is ready to be output, in addition to `sleep_interval_after_launch`: lower it to launch the sub-processes faster |
 | `context`                     | `array`      |          | `[]`    | Context values passed to each sub-process (as `--context=key:value`, values must be scalars)        |
 | `json_buffering`              | `bool`       |          | `false` | Store each sub-process output in a JSON stream file and output its path                             |
-| `process_options`             | `array`      |          | `[]`    | **Deprecated**: any non-empty value throws an `InvalidArgumentException`                           |
 
 Examples
 --------

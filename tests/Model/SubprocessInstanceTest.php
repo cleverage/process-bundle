@@ -18,7 +18,6 @@ use CleverAge\ProcessBundle\Model\SubprocessInstance;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpKernel\KernelInterface;
 
 #[CoversClass(SubprocessInstance::class)]
 #[UsesClass(TemporaryFile::class)]
@@ -124,34 +123,6 @@ class SubprocessInstanceTest extends TestCase
         $this->expectExceptionMessage("Unable to resolve path to symfony console '{$this->projectDir}/missing'");
 
         (new SubprocessInstance($this->projectDir.'/missing', 'child', null))->buildProcess();
-    }
-
-    public function testPassingTheKernelIsDeprecated(): void
-    {
-        $kernel = $this->createStub(KernelInterface::class);
-        $kernel->method('getProjectDir')->willReturn($this->projectDir);
-        $kernel->method('getEnvironment')->willReturn('prod');
-        $kernel->method('getLogDir')->willReturn($this->projectDir.'/var/log');
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $subprocess = new SubprocessInstance($kernel, 'child', null);
-        } finally {
-            restore_error_handler();
-        }
-
-        $this->assertSame(
-            ['Since cleverage/process-bundle 5.4: Passing a "Symfony\Component\HttpKernel\KernelInterface" to "CleverAge\ProcessBundle\Model\SubprocessInstance::__construct()" is deprecated, pass the path of the console and the environment instead. The argument will only accept a string in v6.0.'],
-            $deprecations
-        );
-        $commandLine = $subprocess->buildProcess()->getProcess()->getCommandLine();
-        $this->assertStringContainsString("'{$this->projectDir}/bin/console' '--env=prod'", $commandLine);
-        // The log directory of the kernel is no longer created
-        $this->assertDirectoryDoesNotExist($this->projectDir.'/var');
     }
 
     private function runWithJsonBuffering(): SubprocessInstance

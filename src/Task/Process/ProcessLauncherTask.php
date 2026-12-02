@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Task\Process;
 
-use CleverAge\ProcessBundle\Exception\InvalidArgumentException;
 use CleverAge\ProcessBundle\Exception\RuntimeException;
 use CleverAge\ProcessBundle\Model\AbstractConfigurableTask;
 use CleverAge\ProcessBundle\Model\FinalizableTaskInterface;
@@ -25,7 +24,6 @@ use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -55,39 +53,16 @@ class ProcessLauncherTask extends AbstractConfigurableTask implements FlushableT
     protected bool $flushMode = false;
 
     /**
-     * @deprecated since 5.4, only set when the kernel is passed to the constructor
-     */
-    protected ?KernelInterface $kernel = null;
-
-    protected string $consolePath;
-
-    /**
-     * @param string|KernelInterface $consolePath path of the Symfony console running the sub-processes; passing the
-     *                                            kernel is deprecated since 5.4
-     * @param string|null            $environment environment of the sub-processes (--env), the default one of the
-     *                                            console if null; taken from the kernel when it is passed
+     * @param string      $consolePath path of the Symfony console running the sub-processes
+     * @param string|null $environment environment of the sub-processes (--env), the default one of the console if null
      */
     public function __construct(
         protected LoggerInterface $logger,
         protected ProcessConfigurationRegistry $processRegistry,
-        KernelInterface|string $consolePath,
+        protected string $consolePath,
         protected ?string $environment = null,
     ) {
         $this->finishedBuffers = new \SplQueue();
-        if ($consolePath instanceof KernelInterface) {
-            trigger_deprecation(
-                'cleverage/process-bundle',
-                '5.4',
-                'Passing a "%s" to "%s::__construct()" is deprecated, pass the path of the console and the environment instead. The argument will only accept a string in v6.0.',
-                KernelInterface::class,
-                self::class,
-            );
-            // @phpstan-ignore property.deprecated (kept for BC until v6.0)
-            $this->kernel = $consolePath;
-            $this->environment ??= $consolePath->getEnvironment();
-            $consolePath = $consolePath->getProjectDir().'/bin/console';
-        }
-        $this->consolePath = $consolePath;
     }
 
     public function execute(ProcessState $state): void
@@ -280,7 +255,6 @@ class ProcessLauncherTask extends AbstractConfigurableTask implements FlushableT
                 'sleep_interval' => 1,
                 'sleep_interval_after_launch' => 1,
                 'sleep_on_finalize_interval' => 1,
-                'process_options' => [],
                 'context' => [],
                 'json_buffering' => false,
             ]
@@ -297,19 +271,6 @@ class ProcessLauncherTask extends AbstractConfigurableTask implements FlushableT
 
         $resolver->setAllowedTypes('context', ['array']);
         $resolver->setAllowedTypes('json_buffering', ['boolean']);
-
-        $resolver->setAllowedTypes('process_options', ['array']);
-        $resolver->setNormalizer(
-            'process_options',
-            static function (Options $options, array $value): array {
-                if ([] !== $value) {
-                    // Deprecated option, removed in v6.0: a non-empty value is not supported anymore
-                    throw new InvalidArgumentException('Deprecated option, please contact support for help');
-                }
-
-                return $value;
-            }
-        );
     }
 
     /**
