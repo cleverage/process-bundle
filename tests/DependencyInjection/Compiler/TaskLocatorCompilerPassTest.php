@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection\Compiler;
 
+use CleverAge\ProcessBundle\CleverAgeProcessBundle;
 use CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases;
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\TaskLocatorCompilerPass;
-use CleverAge\ProcessBundle\DependencyInjection\Configuration;
 use CleverAge\ProcessBundle\Task\DummyTask;
+use CleverAge\ProcessBundle\Tests\DependencyInjection\ExtensionLoader;
 use CleverAge\ProcessBundle\Tests\IgnoreDeprecationsTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -30,8 +30,7 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 #[CoversClass(TaskLocatorCompilerPass::class)]
-#[UsesClass(CleverAgeProcessExtension::class)]
-#[UsesClass(Configuration::class)]
+#[UsesClass(CleverAgeProcessBundle::class)]
 #[UsesClass(DeprecatedCodeAliases::class)]
 #[UsesClass(\CleverAge\ProcessBundle\Configuration\DidYouMean::class)]
 class TaskLocatorCompilerPassTest extends TestCase
@@ -42,7 +41,7 @@ class TaskLocatorCompilerPassTest extends TestCase
     {
         $container = new ContainerBuilder();
         // Deprecated "service" option
-        self::ignoreDeprecations(static fn () => (new CleverAgeProcessExtension())->load([[
+        self::ignoreDeprecations(static fn () => ExtensionLoader::load([[
             'configurations' => [
                 'test.first' => ['tasks' => [
                     'dummy' => ['service' => '@'.DummyTask::class],
@@ -76,7 +75,7 @@ class TaskLocatorCompilerPassTest extends TestCase
     public function testTaskCodesAreResolvedIntoServices(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([[
+        ExtensionLoader::load([[
             'configurations' => [
                 'test.codes' => ['tasks' => [
                     'bundle' => ['task' => 'dummy', 'options' => ['format' => '%%s']],
@@ -200,7 +199,7 @@ class TaskLocatorCompilerPassTest extends TestCase
     private function createContainerWithTask(array $task): ContainerBuilder
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([['configurations' => ['test.process' => ['tasks' => ['my_task' => $task]]]]], $container);
+        ExtensionLoader::load([['configurations' => ['test.process' => ['tasks' => ['my_task' => $task]]]]], $container);
 
         return $this->clearTaskTags($container);
     }
@@ -215,7 +214,7 @@ class TaskLocatorCompilerPassTest extends TestCase
             $configurations[$processCode]['tasks'] = array_map(static fn (string $code): array => ['task' => $code], $taskCodes);
         }
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([['configurations' => $configurations]], $container);
+        ExtensionLoader::load([['configurations' => $configurations]], $container);
 
         return $this->clearTaskTags($container);
     }

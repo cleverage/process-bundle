@@ -68,7 +68,7 @@ class TransformerLocatorCompilerPassTest extends TestCase
         $container->register(TrimTransformer::class, TrimTransformer::class)->addTag('cleverage.transformer');
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(\sprintf('The "%s" transformer service (%s) is tagged "cleverage.transformer" without a "code" attribute: a transformer of the bundle redeclared in the application must keep the tag of the bundle, with its code ({ name: cleverage.transformer, code: ... }, see the config/services/transformer.yaml file of the bundle).', TrimTransformer::class, TrimTransformer::class));
+        $this->expectExceptionMessage(\sprintf('The "%s" transformer service (%s) is tagged "cleverage.transformer" without a "code" attribute: a transformer of the bundle redeclared in the application must keep the tag of the bundle, with its code ({ name: cleverage.transformer, code: ... }, see the config/services/transformer.php file of the bundle).', TrimTransformer::class, TrimTransformer::class));
 
         (new TransformerLocatorCompilerPass())->process($container);
     }

@@ -13,9 +13,8 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection\Compiler;
 
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
+use CleverAge\ProcessBundle\CleverAgeProcessBundle;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\UnavailableServicesCompilerPass;
-use CleverAge\ProcessBundle\DependencyInjection\Configuration;
 use CleverAge\ProcessBundle\Task\Debug\StopwatchTask;
 use CleverAge\ProcessBundle\Task\Process\CommandRunnerTask;
 use CleverAge\ProcessBundle\Task\Process\ProcessLauncherTask;
@@ -25,6 +24,7 @@ use CleverAge\ProcessBundle\Task\Serialization\NormalizerTask;
 use CleverAge\ProcessBundle\Task\Serialization\SerializerTask;
 use CleverAge\ProcessBundle\Task\UnavailableTask;
 use CleverAge\ProcessBundle\Task\Validation\ValidatorTask;
+use CleverAge\ProcessBundle\Tests\DependencyInjection\ExtensionLoader;
 use CleverAge\ProcessBundle\Transformer\Serialization\DenormalizeTransformer;
 use CleverAge\ProcessBundle\Transformer\Serialization\NormalizeTransformer;
 use CleverAge\ProcessBundle\Transformer\String\SlugifyTransformer;
@@ -38,8 +38,7 @@ use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\Process\Process;
 
 #[CoversClass(UnavailableServicesCompilerPass::class)]
-#[UsesClass(CleverAgeProcessExtension::class)]
-#[UsesClass(Configuration::class)]
+#[UsesClass(CleverAgeProcessBundle::class)]
 #[UsesClass(NormalizeTransformer::class)]
 #[UsesClass(DenormalizeTransformer::class)]
 class UnavailableServicesCompilerPassTest extends TestCase
@@ -155,7 +154,7 @@ class UnavailableServicesCompilerPassTest extends TestCase
     private function createContainer(bool $serializer, bool $validator, bool $stopwatch = true, bool $process = true, bool $intl = true): ContainerBuilder
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
         // The class of the services whose id is the class name, as when the container is compiled
         (new ResolveClassPass())->process($container);
         if ($serializer) {

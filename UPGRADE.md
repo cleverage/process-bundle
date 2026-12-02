@@ -34,7 +34,7 @@ protected constants must declare it with the same type:
 - `string`: `ProcessHelpCommand::CHAR_*` (`protected const string CHAR_NODE = '●';`);
 - `int`: `ProcessHelpCommand::BRANCH_SIZE` / `INDENT_SIZE`, `ProcessManager::EXECUTE_*`,
   `ProcessLauncherTask::STOP_TIMEOUT` (`protected const int INDENT_SIZE = 2;`);
-- `array`: `ArrayMergeTask::MERGE_FUNC`, `Configuration::LOG_LEVELS`.
+- `array`: `ArrayMergeTask::MERGE_FUNC`.
 
 ### Narrowed native types
 
@@ -85,7 +85,7 @@ The code of a transformer is only given by the `code` attribute of its `cleverag
 - a transformer of the bundle redeclared in your application (e.g.
   `CleverAge\ProcessBundle\Transformer\MappingTransformer` with other arguments) replaces the definition of the bundle
   and loses its tag: declare the tag with the code of the bundle (`{ name: cleverage.transformer, code: mapping }`, see
-  `config/services/transformer.yaml` of the bundle), the `#[AsTransformer]` attribute cannot be added to a class of the
+  `config/services/transformer.php` of the bundle), the `#[AsTransformer]` attribute cannot be added to a class of the
   bundle;
 - `TransformerInterface::getCode()` is removed (deprecated since 5.4), as well as the `getCode()` method of the
   transformers of the bundle (except `GenericTransformer` and `UnavailableTransformer`): remove the calls to it

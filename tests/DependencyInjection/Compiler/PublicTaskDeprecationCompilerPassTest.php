@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection\Compiler;
 
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
+use CleverAge\ProcessBundle\CleverAgeProcessBundle;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\PublicTaskDeprecationCompilerPass;
-use CleverAge\ProcessBundle\DependencyInjection\Configuration;
 use CleverAge\ProcessBundle\Model\TaskInterface;
 use CleverAge\ProcessBundle\Task\DummyTask;
+use CleverAge\ProcessBundle\Tests\DependencyInjection\ExtensionLoader;
 use CleverAge\ProcessBundle\Tests\Fixtures\AttributedTask;
 use CleverAge\ProcessBundle\Tests\Fixtures\PublicTask;
 use CleverAge\ProcessBundle\Transformer\String\TrimTransformer;
@@ -34,8 +34,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 
 #[CoversClass(PublicTaskDeprecationCompilerPass::class)]
-#[UsesClass(CleverAgeProcessExtension::class)]
-#[UsesClass(Configuration::class)]
+#[UsesClass(CleverAgeProcessBundle::class)]
 class PublicTaskDeprecationCompilerPassTest extends TestCase
 {
     public function testTasksMadePublicByTheAutoconfigurationAreDeprecated(): void
@@ -107,7 +106,7 @@ class PublicTaskDeprecationCompilerPassTest extends TestCase
     private function compile(array $definitions): ContainerBuilder
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
         $container->addDefinitions($definitions);
 
         (new PublicTaskDeprecationCompilerPass())->process($container);

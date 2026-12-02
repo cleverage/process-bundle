@@ -15,9 +15,8 @@ namespace CleverAge\ProcessBundle\Tests\DependencyInjection;
 
 use CleverAge\ProcessBundle\Attribute\AsTask;
 use CleverAge\ProcessBundle\Attribute\AsTransformer;
+use CleverAge\ProcessBundle\CleverAgeProcessBundle;
 use CleverAge\ProcessBundle\Context\ContextualOptionResolver;
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
-use CleverAge\ProcessBundle\DependencyInjection\Configuration;
 use CleverAge\ProcessBundle\Manager\ProcessManager;
 use CleverAge\ProcessBundle\Manager\ProcessManagerInterface;
 use CleverAge\ProcessBundle\Model\ProcessStopCheckerInterface;
@@ -35,48 +34,41 @@ use CleverAge\ProcessBundle\Transformer\TransformerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface as PsrContainerInterface;
+use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\AttributeAutoconfigurationPass;
 use Symfony\Component\DependencyInjection\Compiler\ResolveChildDefinitionsPass;
 use Symfony\Component\DependencyInjection\Compiler\ResolveInstanceofConditionalsPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
-use Symfony\Component\Yaml\Yaml;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
-#[CoversClass(CleverAgeProcessExtension::class)]
-#[UsesClass(Configuration::class)]
+#[CoversClass(CleverAgeProcessBundle::class)]
 #[UsesClass(\CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases::class)]
 #[UsesClass(AsTransformer::class)]
 #[UsesClass(AsTask::class)]
-class CleverAgeProcessExtensionTest extends TestCase
+class LoadExtensionTest extends TestCase
 {
     public function testEveryServiceDefinitionFileIsLoaded(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
-        $files = glob(\dirname(__DIR__, 2).'/config/services/*.yaml');
+        $files = glob(\dirname(__DIR__, 2).'/config/services/*.php');
         self::assertIsArray($files);
         self::assertNotEmpty($files);
         foreach ($files as $file) {
-            $config = Yaml::parseFile($file, Yaml::PARSE_CUSTOM_TAGS);
-            self::assertIsArray($config);
-            self::assertIsArray($config['services']);
-            foreach (array_keys($config['services']) as $id) {
-                if ('_defaults' === $id) {
-                    continue;
-                }
-                if (str_ends_with((string) $id, '\\')) {
-                    // Resource: at least one service registered under the namespace prefix
-                    $registered = array_filter(
-                        array_keys($container->getDefinitions()),
-                        static fn (string $definitionId): bool => str_starts_with($definitionId, (string) $id)
-                    );
-                    self::assertNotEmpty($registered, \sprintf('No service registered for the "%s" resource of %s', $id, basename($file)));
-                    continue;
-                }
-                self::assertTrue($container->has((string) $id), \sprintf('Service "%s" of %s is not registered', $id, basename($file)));
+            // The services of the file alone
+            $fileContainer = new ContainerBuilder();
+            (new PhpFileLoader($fileContainer, new FileLocator(\dirname($file))))->load(basename($file));
+            $ids = [...array_keys($fileContainer->getDefinitions()), ...array_keys($fileContainer->getAliases())];
+            $ids = array_diff($ids, ['service_container', ContainerInterface::class, PsrContainerInterface::class]);
+            self::assertNotEmpty($ids, basename($file));
+            foreach ($ids as $id) {
+                self::assertTrue($container->has($id), \sprintf('Service "%s" of %s is not registered', $id, basename($file)));
             }
         }
     }
@@ -84,7 +76,7 @@ class CleverAgeProcessExtensionTest extends TestCase
     public function testServicesCanBeAutowiredByClassName(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         foreach ([
             ProcessManager::class => 'cleverage_process.manager.process',
@@ -100,7 +92,7 @@ class CleverAgeProcessExtensionTest extends TestCase
     public function testServicesCanBeAutowiredByInterface(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         foreach ([
             ProcessManagerInterface::class => 'cleverage_process.manager.process',
@@ -118,7 +110,7 @@ class CleverAgeProcessExtensionTest extends TestCase
     public function testTasksAndTransformersAreAutoconfigured(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         // Application services, autoconfigured
         $container->setDefinition('app.task', (new Definition(DummyTask::class))->setAutoconfigured(true));
@@ -153,7 +145,7 @@ class CleverAgeProcessExtensionTest extends TestCase
     public function testEveryBundleTaskHasAUniqueCode(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         $tagged = $container->findTaggedServiceIds('cleverage.task');
         self::assertCount(58, $tagged);
@@ -167,7 +159,7 @@ class CleverAgeProcessExtensionTest extends TestCase
     public function testAsTaskAttributeRegistersTheCode(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
         $container->setDefinition('app.attributed_task', (new Definition(AttributedTask::class))->setAutoconfigured(true));
 
         (new AttributeAutoconfigurationPass())->process($container);
@@ -180,7 +172,7 @@ class CleverAgeProcessExtensionTest extends TestCase
     public function testAsTransformerAttributeRegistersTheCode(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
         $container->setDefinition('app.attributed', (new Definition(AttributedTransformer::class))->setAutoconfigured(true));
 
         (new AttributeAutoconfigurationPass())->process($container);
@@ -194,7 +186,7 @@ class CleverAgeProcessExtensionTest extends TestCase
     public function testStopCheckersAreInjectedInTheProcessManager(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         $autoconfigured = $container->getAutoconfiguredInstanceof();
         self::assertArrayHasKey(ProcessStopCheckerInterface::class, $autoconfigured);
@@ -208,7 +200,7 @@ class CleverAgeProcessExtensionTest extends TestCase
     public function testTheProcessManagerIsResetBetweenExecutions(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         self::assertSame(
             [['method' => 'reset']],
@@ -229,11 +221,11 @@ class CleverAgeProcessExtensionTest extends TestCase
     {
         $transformer = ['transformers' => ['callback' => ['callback' => 'mb_strtoupper']]];
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
         self::assertSame([], $container->getDefinition('cleverage_process.registry.transformer')->getArgument(1));
 
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([['generic_transformers' => ['to-upper' => $transformer, 'plain' => $transformer]]], $container);
+        ExtensionLoader::load([['generic_transformers' => ['to-upper' => $transformer, 'plain' => $transformer]]], $container);
 
         self::assertSame(['to_upper' => 'to-upper'], $container->getDefinition('cleverage_process.registry.transformer')->getArgument(1));
         self::assertTrue($container->hasDefinition(GenericTransformer::class.'\\to-upper'));
@@ -242,7 +234,7 @@ class CleverAgeProcessExtensionTest extends TestCase
     public function testTheDataQueueListenerIsDeprecated(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         $id = 'cleverage_process.event_listener.data_queue';
         $definition = $container->getDefinition($id);

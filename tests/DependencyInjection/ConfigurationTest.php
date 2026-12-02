@@ -13,17 +13,15 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection;
 
+use CleverAge\ProcessBundle\CleverAgeProcessBundle;
 use CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases;
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
-use CleverAge\ProcessBundle\DependencyInjection\Configuration;
 use CleverAge\ProcessBundle\Tests\IgnoreDeprecationsTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(Configuration::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(CleverAgeProcessExtension::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(CleverAgeProcessBundle::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(DeprecatedCodeAliases::class)]
 class ConfigurationTest extends TestCase
 {
@@ -31,10 +29,10 @@ class ConfigurationTest extends TestCase
 
     public function testRootIsTheAliasOfTheExtension(): void
     {
-        $tree = (new Configuration())->getConfigTreeBuilder()->buildTree();
+        $tree = ExtensionLoader::getConfiguration()->getConfigTreeBuilder()->buildTree();
 
         self::assertSame('cleverage_process', $tree->getName());
-        self::assertSame((new CleverAgeProcessExtension())->getAlias(), $tree->getName());
+        self::assertSame((new CleverAgeProcessBundle())->getContainerExtension()->getAlias(), $tree->getName());
     }
 
     public function testLogLevelsDefaults(): void
@@ -168,7 +166,7 @@ class ConfigurationTest extends TestCase
     public function testDefaultLogLevelsArePassedToTheProcessConfigurationRegistry(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([['logs' => ['success_level' => 'debug']]], $container);
+        ExtensionLoader::load([['logs' => ['success_level' => 'debug']]], $container);
 
         self::assertSame(
             ['success_level' => 'debug', 'failed_level' => 'debug'],
@@ -186,7 +184,7 @@ class ConfigurationTest extends TestCase
             return true;
         }, \E_USER_DEPRECATED);
         try {
-            (new CleverAgeProcessExtension())->load([['configurations' => ['test.process' => ['tasks' => [
+            ExtensionLoader::load([['configurations' => ['test.process' => ['tasks' => [
                 'default' => ['task' => 'transformer'],
                 'skip' => ['task' => 'transformer', 'error_strategy' => 'skip'],
                 'stop' => ['task' => 'transformer', 'error_strategy' => 'stop'],
@@ -214,7 +212,7 @@ class ConfigurationTest extends TestCase
             return true;
         }, \E_USER_DEPRECATED);
         try {
-            (new CleverAgeProcessExtension())->load([['configurations' => [
+            ExtensionLoader::load([['configurations' => [
                 'test.valid' => [
                     'entry_point' => 'first-task',
                     'end_point' => 'last',
@@ -299,7 +297,7 @@ class ConfigurationTest extends TestCase
      */
     private function process(array $config): array
     {
-        return (new Processor())->processConfiguration(new Configuration(), [$config]);
+        return (new Processor())->processConfiguration(ExtensionLoader::getConfiguration(), [$config]);
     }
 
     /**
