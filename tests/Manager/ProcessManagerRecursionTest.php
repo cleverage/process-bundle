@@ -17,7 +17,9 @@ use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
 use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
 use CleverAge\ProcessBundle\Context\ContextualOptionResolver;
 use CleverAge\ProcessBundle\Event\ProcessEvent;
+use CleverAge\ProcessBundle\Exception\MissingProcessException;
 use CleverAge\ProcessBundle\Exception\ProcessFailedException;
+use CleverAge\ProcessBundle\Exception\RecursiveProcessExecutionException;
 use CleverAge\ProcessBundle\Logger\AbstractLogger;
 use CleverAge\ProcessBundle\Logger\ProcessLogger;
 use CleverAge\ProcessBundle\Logger\TaskLogger;
@@ -41,16 +43,21 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 
 /**
  * A process has only one configuration (task instances and states): executing it while it is running (directly or
- * through sub-processes) resets them, which is deprecated. Executing the same sub-process several times in a row, or a
- * process again once it has ended, is not concerned.
+ * through sub-processes) would reset them: it is rejected with an exception, before any event is dispatched for the
+ * rejected execution. Executing the same sub-process several times in a row, or a process again once it has ended, is
+ * not concerned.
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(ProcessManager::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(RecursiveProcessExecutionException::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessConfiguration::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(TaskRegistry::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(TaskConfiguration::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ContextualOptionResolver::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessEvent::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessFailedException::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(MissingProcessException::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Configuration\DidYouMean::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Exception\LogicException::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(AbstractLogger::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(AbstractConfigurableTask::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessHistory::class)]
@@ -73,9 +80,11 @@ class ProcessManagerRecursionTest extends TestCase
     private int $recursions = 0;
 
     /**
+     * Events dispatched by the process manager, as "<event name> <process code>".
+     *
      * @var list<string>
      */
-    private array $deprecations = [];
+    private array $events = [];
 
     protected function setUp(): void
     {
@@ -104,6 +113,16 @@ class ProcessManagerRecursionTest extends TestCase
                 'test.stopped' => $this->createProcessConfiguration([
                     'stop' => $this->createTaskConfiguration('@test.stopped.stop'),
                 ]),
+                'test.executor.stop' => $this->createProcessConfiguration([
+                    'iterate' => $this->createTaskConfiguration('@test.executor.stop.iterate', ['output' => [1, 2]], ['execute']),
+                    'execute' => $this->createTaskConfiguration('@test.executor.stop.execute', ['process' => 'test.executor.stop'], ['aggregate'], 'stop'),
+                    'aggregate' => $this->createTaskConfiguration('@test.executor.stop.aggregate'),
+                ], 'aggregate'),
+                'test.executor.skip' => $this->createProcessConfiguration([
+                    'iterate' => $this->createTaskConfiguration('@test.executor.skip.iterate', ['output' => [1, 2]], ['execute']),
+                    'execute' => $this->createTaskConfiguration('@test.executor.skip.execute', ['process' => 'test.executor.skip'], ['aggregate'], 'skip'),
+                    'aggregate' => $this->createTaskConfiguration('@test.executor.skip.aggregate'),
+                ], 'aggregate'),
             ],
             'stop'
         );
@@ -147,17 +166,17 @@ class ProcessManagerRecursionTest extends TestCase
             }
         });
         $container->set('test.stopped.stop', new StopTask());
+        foreach (['stop', 'skip'] as $strategy) {
+            $container->set("test.executor.{$strategy}.iterate", new ConstantIterableOutputTask());
+            $container->set("test.executor.{$strategy}.execute", new ProcessExecutorTask($this->processManager, $registry, new NullLogger()));
+            $container->set("test.executor.{$strategy}.aggregate", new AggregateIterableTask());
+        }
 
-        set_error_handler(function (int $errno, string $errstr): bool {
-            $this->deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-    }
-
-    protected function tearDown(): void
-    {
-        restore_error_handler();
+        foreach ([ProcessEvent::EVENT_PROCESS_STARTED, ProcessEvent::EVENT_PROCESS_ENDED, ProcessEvent::EVENT_PROCESS_FAILED] as $eventName) {
+            $this->eventDispatcher->addListener($eventName, function (ProcessEvent $event) use ($eventName): void {
+                $this->events[] = "{$eventName} {$event->getProcessCode()}";
+            });
+        }
     }
 
     public function recurse(string $processCode): int
@@ -170,34 +189,87 @@ class ProcessManagerRecursionTest extends TestCase
         return 1 + (int) $this->processManager->execute($processCode);
     }
 
-    public function testAProcessExecutingItselfIsDeprecated(): void
+    public function testAProcessExecutingItselfIsRejected(): void
     {
         $this->recursions = 2;
 
-        // The execution goes on as before: the states of the running process are reset, its output is the deepest one
-        self::assertSame(0, $this->processManager->execute('test.recursive'));
-        self::assertSame(0, $this->recursions);
+        try {
+            $this->processManager->execute('test.recursive');
+            self::fail('No exception thrown');
+        } catch (ProcessFailedException $exception) {
+            $previous = $exception->getPrevious();
+            self::assertInstanceOf(RecursiveProcessExecutionException::class, $previous);
+            self::assertSame(
+                'Executing the process "test.recursive" while it is already running (test.recursive -> test.recursive) is not allowed: a process has only one set of task instances and states.',
+                $previous->getMessage()
+            );
+        }
+        self::assertSame(1, $this->recursions, 'Rejected at the first recursion');
+        // No event for the rejected execution: only the running process fails, once
         self::assertSame([
-            $this->getExpectedDeprecation('test.recursive', 'test.recursive -> test.recursive'),
-            $this->getExpectedDeprecation('test.recursive', 'test.recursive -> test.recursive -> test.recursive'),
-        ], $this->deprecations);
+            ProcessEvent::EVENT_PROCESS_STARTED.' test.recursive',
+            ProcessEvent::EVENT_PROCESS_FAILED.' test.recursive',
+        ], $this->events);
     }
 
-    public function testAProcessExecutedAgainThroughASubProcessIsDeprecated(): void
+    public function testAProcessExecutedAgainThroughASubProcessIsRejected(): void
     {
         $this->recursions = 2;
 
+        try {
+            $this->processManager->execute('test.a');
+            self::fail('No exception thrown');
+        } catch (ProcessFailedException $exception) {
+            // The failure of test.b, thrown by the task of test.a that executes it
+            $subProcessFailure = $exception->getPrevious();
+            self::assertInstanceOf(ProcessFailedException::class, $subProcessFailure);
+            $previous = $subProcessFailure->getPrevious();
+            self::assertInstanceOf(RecursiveProcessExecutionException::class, $previous);
+            self::assertStringStartsWith(
+                'Executing the process "test.a" while it is already running (test.a -> test.b -> test.a) is not allowed',
+                $previous->getMessage()
+            );
+        }
+        self::assertSame([
+            ProcessEvent::EVENT_PROCESS_STARTED.' test.a',
+            ProcessEvent::EVENT_PROCESS_STARTED.' test.b',
+            ProcessEvent::EVENT_PROCESS_FAILED.' test.b',
+            ProcessEvent::EVENT_PROCESS_FAILED.' test.a',
+        ], $this->events);
+
+        // The running processes have been forgotten: they can be executed again
+        $this->recursions = 0;
         self::assertSame(0, $this->processManager->execute('test.a'));
-        self::assertSame(0, $this->recursions);
-        self::assertSame([
-            $this->getExpectedDeprecation('test.a', 'test.a -> test.b -> test.a'),
-        ], $this->deprecations);
     }
 
-    public function testTheSameSubProcessExecutedSeveralTimesInARowIsNotDeprecated(): void
+    public function testAProcessExecutorExecutingItsProcessFailsWithTheStopStrategy(): void
+    {
+        try {
+            $this->processManager->execute('test.executor.stop');
+            self::fail('No exception thrown');
+        } catch (ProcessFailedException $exception) {
+            self::assertInstanceOf(RecursiveProcessExecutionException::class, $exception->getPrevious());
+        }
+        self::assertSame([
+            ProcessEvent::EVENT_PROCESS_STARTED.' test.executor.stop',
+            ProcessEvent::EVENT_PROCESS_FAILED.' test.executor.stop',
+        ], $this->events);
+    }
+
+    public function testAProcessExecutorExecutingItsProcessSkipsTheItemWithTheSkipStrategy(): void
+    {
+        // Each item is skipped, nothing reaches the aggregation
+        $this->processManager->execute('test.executor.skip');
+
+        self::assertSame([
+            ProcessEvent::EVENT_PROCESS_STARTED.' test.executor.skip',
+            ProcessEvent::EVENT_PROCESS_ENDED.' test.executor.skip',
+        ], $this->events);
+    }
+
+    public function testTheSameSubProcessCanBeExecutedSeveralTimesInARow(): void
     {
         self::assertSame(['child 1', 'child 2', 'child 3'], $this->processManager->execute('test.parent'));
-        self::assertSame([], $this->deprecations);
     }
 
     /**
@@ -211,7 +283,7 @@ class ProcessManagerRecursionTest extends TestCase
     }
 
     #[DataProvider('provideListenerEvents')]
-    public function testAListenerExecutingTheProcessAgainIsNotDeprecated(string $eventName, string $processCode): void
+    public function testAListenerCanExecuteTheProcessAgain(string $eventName, string $processCode): void
     {
         $executions = 0;
         $this->eventDispatcher->addListener($eventName, function () use ($processCode, &$executions): void {
@@ -230,10 +302,9 @@ class ProcessManagerRecursionTest extends TestCase
         }
 
         self::assertSame(2, $executions);
-        self::assertSame([], $this->deprecations);
     }
 
-    public function testAProcessExecutedAgainAfterAFailureIsNotDeprecated(): void
+    public function testAProcessCanBeExecutedAgainAfterAFailure(): void
     {
         for ($i = 0; $i < 2; ++$i) {
             try {
@@ -243,14 +314,29 @@ class ProcessManagerRecursionTest extends TestCase
                 self::assertSame('Failure', $exception->getPrevious()?->getMessage());
             }
         }
-        self::assertSame([], $this->deprecations);
     }
 
-    public function testAProcessExecutedAgainAfterAStopIsNotDeprecated(): void
+    public function testAProcessCanBeExecutedAgainAfterAStop(): void
     {
         self::assertNull($this->processManager->execute('test.stopped'));
         self::assertNull($this->processManager->execute('test.stopped'));
-        self::assertSame([], $this->deprecations);
+    }
+
+    /**
+     * An unknown process is never running: it fails as before, with its events.
+     */
+    public function testAnUnknownProcessFailsWithItsEvents(): void
+    {
+        try {
+            $this->processManager->execute('test.unknown');
+            self::fail('No exception thrown');
+        } catch (MissingProcessException) {
+        }
+
+        self::assertSame([
+            ProcessEvent::EVENT_PROCESS_STARTED.' test.unknown',
+            ProcessEvent::EVENT_PROCESS_FAILED.' test.unknown',
+        ], $this->events);
     }
 
     public function testResetForgetsTheRunningProcesses(): void
@@ -260,12 +346,6 @@ class ProcessManagerRecursionTest extends TestCase
         $this->processManager->reset();
 
         self::assertSame('child 0', $this->processManager->execute('test.child', 0));
-        self::assertSame([], $this->deprecations);
-    }
-
-    private function getExpectedDeprecation(string $processCode, string $chain): string
-    {
-        return "Since cleverage/process-bundle 5.6: Executing the process \"{$processCode}\" while it is already running ({$chain}) is deprecated: it resets the states and task instances of the running process. In v6.0, an exception will be thrown.";
     }
 
     /**
@@ -292,7 +372,7 @@ class ProcessManagerRecursionTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private function createTaskConfiguration(string $service, array $options = [], array $outputs = []): array
+    private function createTaskConfiguration(string $service, array $options = [], array $outputs = [], ?string $errorStrategy = null): array
     {
         return [
             'service' => $service,
@@ -301,7 +381,7 @@ class ProcessManagerRecursionTest extends TestCase
             'help' => '',
             'outputs' => $outputs,
             'error_outputs' => [],
-            'error_strategy' => null,
+            'error_strategy' => $errorStrategy,
             'log_level' => null,
         ];
     }

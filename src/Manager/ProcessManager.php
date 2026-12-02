@@ -22,6 +22,7 @@ use CleverAge\ProcessBundle\Exception\LogicException;
 use CleverAge\ProcessBundle\Exception\ProcessAlreadyRunningException;
 use CleverAge\ProcessBundle\Exception\ProcessFailedException;
 use CleverAge\ProcessBundle\Exception\ProcessStoppedException;
+use CleverAge\ProcessBundle\Exception\RecursiveProcessExecutionException;
 use CleverAge\ProcessBundle\Exception\RuntimeException;
 use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Logger\ProcessLogger;
@@ -74,7 +75,7 @@ final class ProcessManager implements ProcessManagerInterface
 
     /**
      * Codes of the processes being executed, a sub-process after its parent: a process has only one configuration (task
-     * instances and states), executing it again while it is running resets them.
+     * instances and states), executing it again while it is running is rejected.
      *
      * @var list<string>
      */
@@ -162,6 +163,13 @@ final class ProcessManager implements ProcessManagerInterface
      */
     public function execute(string $processCode, mixed $input = null, array $context = []): mixed
     {
+        // Before any event: a failure event would end the execution of the running process for its listeners (e.g.
+        // the user interface). The codes of the running processes are the codes of their configurations, as the one
+        // given (an unknown process is never running: it fails as usual, with its events)
+        if (\in_array($processCode, $this->runningProcessCodes, true)) {
+            throw RecursiveProcessExecutionException::create($processCode, $this->runningProcessCodes);
+        }
+
         $parentProcessHistory = $this->processHistory;
         $parentTaskConfiguration = $this->taskConfiguration;
         try {
@@ -172,16 +180,6 @@ final class ProcessManager implements ProcessManagerInterface
             $this->processLogger->debug('Process start');
 
             $code = $this->processConfigurationRegistry->getProcessConfiguration($processCode)->getCode();
-            // @deprecated since 5.6, in v6.0 an exception will be thrown
-            if (\in_array($code, $this->runningProcessCodes, true)) {
-                trigger_deprecation(
-                    'cleverage/process-bundle',
-                    '5.6',
-                    'Executing the process "%s" while it is already running (%s) is deprecated: it resets the states and task instances of the running process. In v6.0, an exception will be thrown.',
-                    $code,
-                    implode(' -> ', [...$this->runningProcessCodes, $code]),
-                );
-            }
             // After the start event: the failure of an exclusive process already running is dispatched as any failure
             $lock = $this->acquireLock($code);
             $this->runningProcessCodes[] = $code;
