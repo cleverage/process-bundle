@@ -69,6 +69,34 @@ A line that `csv_reader` or `input_csv_reader` cannot read (number of columns no
 cannot be parsed) sends `['csv_file' => <path>, 'csv_line' => <line number>, 'csv_values' => <values read>]` to the
 error output. Before, `input_csv_reader` sent its input, the file path: read it from `[csv_file]` in the error branch.
 
+### Renamed task options
+
+Equivalent options have the same name in every task (without deprecation in 5.x):
+
+| Tasks                                       | 5.x                | 6.0         |
+|---------------------------------------------|--------------------|-------------|
+| `file_reader`, `file_writer`, `line_reader` | `filename`         | `file_path` |
+| `input_folder_browser`                      | `base_folder_path` | `base_path` |
+
+A former name fails when the process starts with `The option "filename" does not exist. Defined options are: …`.
+Find them in the processes:
+
+```bash
+grep -rnE '\b(filename|base_folder_path):' config/
+```
+
+and rename the occurrences in the options of the tasks listed above only. The search also finds a task named
+`filename`, a `filename` key of the data built by the process (`constant_output`, `mapping`...), or the `filename`
+option of a bridge task (`archive_zip` / `archive_unzip`, renamed in archive-process-bundle v3.0, see its upgrade
+guide): leave those unchanged here. A class extending `FileReaderTask` or `LineReaderTask` reads
+`$options['file_path']`.
+
+`input_folder_browser` now adds a single `/` between a non-empty `base_path` and the input, as `input_csv_reader`
+does: `base_path: /data` and the input `imports` browse `/data/imports` (`/dataimports` before). A base path used as a
+prefix of the folder name (`/data/prefix_`) must be moved to the input. With a non-empty `base_path`, remove the
+leading `/` of the input: `base_path: /data` and the input `/imports` browse `/data//imports` (the folder is found, but
+the file paths output contain `//`).
+
 ### Code of the transformers
 
 The code of a transformer is only given by the `code` attribute of its `cleverage.transformer` tag, or by the

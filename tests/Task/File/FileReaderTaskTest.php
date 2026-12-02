@@ -24,6 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(FileReaderTask::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(AbstractConfigurableTask::class)]
@@ -51,14 +52,14 @@ class FileReaderTaskTest extends TestCase
 
     public function testOutputsWholeFileContent(): void
     {
-        $state = $this->execute(['filename' => $this->tmpDir.'/sample.txt']);
+        $state = $this->execute(['file_path' => $this->tmpDir.'/sample.txt']);
 
         self::assertSame("line 1\nline 2\n", $state->getOutput());
     }
 
     public function testIgnoresInput(): void
     {
-        $state = $this->execute(['filename' => $this->tmpDir.'/sample.txt'], $this->tmpDir.'/other.txt');
+        $state = $this->execute(['file_path' => $this->tmpDir.'/sample.txt'], $this->tmpDir.'/other.txt');
 
         self::assertSame("line 1\nline 2\n", $state->getOutput());
     }
@@ -67,7 +68,7 @@ class FileReaderTaskTest extends TestCase
     {
         (new Filesystem())->dumpFile($this->tmpDir.'/empty.txt', '');
 
-        $state = $this->execute(['filename' => $this->tmpDir.'/empty.txt']);
+        $state = $this->execute(['file_path' => $this->tmpDir.'/empty.txt']);
 
         self::assertSame('', $state->getOutput());
     }
@@ -77,7 +78,7 @@ class FileReaderTaskTest extends TestCase
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage("File does not exists: '{$this->tmpDir}/missing.txt'");
 
-        $this->execute(['filename' => $this->tmpDir.'/missing.txt']);
+        $this->execute(['file_path' => $this->tmpDir.'/missing.txt']);
     }
 
     public function testThrowsWhenFileIsNotReadable(): void
@@ -92,21 +93,32 @@ class FileReaderTaskTest extends TestCase
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage("File is not readable: '{$filename}'");
 
-        $this->execute(['filename' => $filename]);
+        $this->execute(['file_path' => $filename]);
     }
 
-    public function testThrowsOnMissingFilenameOption(): void
+    public function testThrowsOnMissingFilePathOption(): void
     {
         $this->expectException(MissingOptionsException::class);
 
         $this->execute([]);
     }
 
-    public function testThrowsOnInvalidFilenameOptionType(): void
+    public function testThrowsOnInvalidFilePathOptionType(): void
     {
         $this->expectException(InvalidOptionsException::class);
 
-        $this->execute(['filename' => 42]);
+        $this->execute(['file_path' => 42]);
+    }
+
+    /**
+     * The former name of the option (before v6.0) is rejected.
+     */
+    public function testRejectsFormerFilenameOption(): void
+    {
+        $this->expectException(UndefinedOptionsException::class);
+        $this->expectExceptionMessage('The option "filename" does not exist.');
+
+        $this->execute(['filename' => $this->tmpDir.'/sample.txt']);
     }
 
     /**

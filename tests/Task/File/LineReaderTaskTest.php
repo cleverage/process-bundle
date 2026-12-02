@@ -24,6 +24,7 @@ use CleverAge\ProcessBundle\Task\File\LineReaderTask;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(LineReaderTask::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(InputLineReaderTask::class)]
@@ -54,7 +55,7 @@ class LineReaderTaskTest extends TestCase
     public function testSameFileIsReadAgainOnSecondExecution(): void
     {
         $task = new LineReaderTask();
-        $state = $this->createState(['filename' => $this->tmpDir.'/a.txt']);
+        $state = $this->createState(['file_path' => $this->tmpDir.'/a.txt']);
 
         self::assertSame(
             [["a1\n", "a2\n"], ["a1\n", "a2\n"]],
@@ -66,7 +67,7 @@ class LineReaderTaskTest extends TestCase
     {
         self::assertSame(
             ["l1\n", "\n", "l3\r\n", 'l4'],
-            $this->iterate(new LineReaderTask(), $this->createState(['filename' => $this->tmpDir.'/no_final_line_break.txt'])),
+            $this->iterate(new LineReaderTask(), $this->createState(['file_path' => $this->tmpDir.'/no_final_line_break.txt'])),
         );
         self::assertSame(
             ["l1\n", "\n", "l3\r\n", 'l4'],
@@ -85,6 +86,19 @@ class LineReaderTaskTest extends TestCase
         );
     }
 
+    /**
+     * The file path comes from the input only: neither file_path nor its former name (before v6.0) is an option.
+     */
+    #[\PHPUnit\Framework\Attributes\TestWith(['file_path'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['filename'])]
+    public function testInputLineReaderRejectsFilePathOption(string $option): void
+    {
+        $this->expectException(UndefinedOptionsException::class);
+        $this->expectExceptionMessage("The option \"{$option}\" does not exist.");
+
+        $this->iterate(new InputLineReaderTask(), $this->createState([$option => $this->tmpDir.'/a.txt']), $this->tmpDir.'/a.txt');
+    }
+
     public function testInputLineReaderReadsDifferentFilesSuccessively(): void
     {
         $task = new InputLineReaderTask();
@@ -94,11 +108,22 @@ class LineReaderTaskTest extends TestCase
         self::assertSame(["b1\n"], $this->iterate($task, $state, $this->tmpDir.'/b.txt'));
     }
 
-    public function testFilenameMustBeAString(): void
+    public function testFilePathMustBeAString(): void
     {
         $this->expectException(InvalidOptionsException::class);
 
-        $this->iterate(new LineReaderTask(), $this->createState(['filename' => ['a.txt']]));
+        $this->iterate(new LineReaderTask(), $this->createState(['file_path' => ['a.txt']]));
+    }
+
+    /**
+     * The former name of the option (before v6.0) is rejected.
+     */
+    public function testRejectsFormerFilenameOption(): void
+    {
+        $this->expectException(UndefinedOptionsException::class);
+        $this->expectExceptionMessage('The option "filename" does not exist.');
+
+        $this->iterate(new LineReaderTask(), $this->createState(['filename' => $this->tmpDir.'/a.txt']));
     }
 
     /**

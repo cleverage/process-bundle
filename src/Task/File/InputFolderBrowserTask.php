@@ -58,9 +58,9 @@ final class InputFolderBrowserTask extends FolderBrowserTask implements Flushabl
         $resolver->remove(['folder_path']);
 
         $resolver->setDefaults([
-            'base_folder_path' => '',
+            'base_path' => '',
         ]);
-        $resolver->setAllowedTypes('base_folder_path', ['string']);
+        $resolver->setAllowedTypes('base_path', ['string']);
     }
 
     /**
@@ -71,7 +71,12 @@ final class InputFolderBrowserTask extends FolderBrowserTask implements Flushabl
     {
         $options = parent::getOptions($state);
         if ($state->getInput()) {
-            $folderPath = $options['base_folder_path'].$state->getInput();
+            // As input_csv_reader: a non-empty base path is followed by a single separator
+            $basePath = (string) $options['base_path'];
+            if ('' !== $basePath) {
+                $basePath = rtrim($basePath, '/').'/';
+            }
+            $folderPath = $basePath.$state->getInput();
             if ($this->folderPath && $folderPath !== $this->folderPath) {
                 throw new LogicException("Folder path '{$folderPath}' already initialized with a different value {$this->folderPath}");
             }

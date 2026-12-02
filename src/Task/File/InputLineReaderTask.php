@@ -29,7 +29,7 @@ final class InputLineReaderTask extends LineReaderTask
     {
         $options = parent::getOptions($state);
         if (null !== $state->getInput()) {
-            $options['filename'] = $state->getInput();
+            $options['file_path'] = $state->getInput();
         }
 
         return $options;
@@ -39,6 +39,6 @@ final class InputLineReaderTask extends LineReaderTask
     protected function configureOptions(OptionsResolver $resolver): void
     {
         parent::configureOptions($resolver);
-        $resolver->remove('filename');
+        $resolver->remove('file_path');
     }
 }

@@ -26,22 +26,22 @@ class FileReaderTask extends AbstractConfigurableTask
     public function execute(ProcessState $state): void
     {
         $options = $this->getOptions($state);
-        $filename = $options['filename'];
+        $filePath = $options['file_path'];
 
-        if (!file_exists($filename)) {
-            throw new UnexpectedValueException("File does not exists: '{$filename}'");
+        if (!file_exists($filePath)) {
+            throw new UnexpectedValueException("File does not exists: '{$filePath}'");
         }
 
-        if (!is_readable($filename)) {
-            throw new UnexpectedValueException("File is not readable: '{$filename}'");
+        if (!is_readable($filePath)) {
+            throw new UnexpectedValueException("File is not readable: '{$filePath}'");
         }
 
-        $state->setOutput(file_get_contents($filename));
+        $state->setOutput(file_get_contents($filePath));
     }
 
     protected function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setRequired(['filename']);
-        $resolver->setAllowedTypes('filename', ['string']);
+        $resolver->setRequired(['file_path']);
+        $resolver->setAllowedTypes('file_path', ['string']);
     }
 }

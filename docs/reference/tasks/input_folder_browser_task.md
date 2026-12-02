@@ -15,7 +15,7 @@ Task reference
 Accepted inputs
 ---------------
 
-`string`: path of the folder to browse, prefixed by the `base_folder_path` option. It must be an existing readable
+`string`: path of the folder to browse, prefixed by the `base_path` option. It must be an existing readable
 directory.
 
 The folder path is released once its files have all been iterated, so each input (the same path again or a different
@@ -35,11 +35,11 @@ set as error output.
 Options
 -------
 
-| Code               | Type                  | Required | Default   | Description                                                                                                    |
-|--------------------|-----------------------|:--------:|-----------|----------------------------------------------------------------------------------------------------------------|
-| `base_folder_path` | `string`              |          | `''`      | Prepended to the input path, without adding any separator                                                      |
-| `name_pattern`     | `string\|array\|null` |          | `null`    | Restrict files by name using a pattern (glob, regexp or string) or an array of patterns (see `Finder::name()`) |
-| `empty_log_level`  | `string`              |          | `warning` | Log level used when no file is found, one of the `Psr\Log\LogLevel` constants                                  |
+| Code              | Type                  | Required | Default   | Description                                                                                                    |
+|-------------------|-----------------------|:--------:|-----------|----------------------------------------------------------------------------------------------------------------|
+| `base_path`       | `string`              |          | `''`      | Prepended to the input path; when not empty, followed by a single `/` (a trailing `/` is not doubled)          |
+| `name_pattern`    | `string\|array\|null` |          | `null`    | Restrict files by name using a pattern (glob, regexp or string) or an array of patterns (see `Finder::name()`) |
+| `empty_log_level` | `string`              |          | `warning` | Log level used when no file is found, one of the `Psr\Log\LogLevel` constants                                  |
 
 The `folder_path` option of [FolderBrowserTask](folder_browser_task.md) is removed: the path comes from the input.
 
@@ -51,12 +51,12 @@ Examples
 entry:
   task: constant_output
   options:
-    output: '/var/data'
+    output: 'var/data'
   outputs: [directory]
 directory:
   task: input_folder_browser
   options:
-    base_folder_path: '%kernel.project_dir%'
+    base_path: '%kernel.project_dir%'
   outputs: [read]
 read:
   task: input_file_reader
