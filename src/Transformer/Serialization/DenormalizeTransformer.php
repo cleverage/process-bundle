@@ -48,12 +48,4 @@ class DenormalizeTransformer implements ConfigurableTransformerInterface
     {
         return $this->denormalizer->denormalize($value, $options['class'], $options['format'], $options['context']);
     }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'denormalize';
-    }
 }

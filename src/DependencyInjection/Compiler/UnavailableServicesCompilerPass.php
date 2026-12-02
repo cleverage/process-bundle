@@ -104,12 +104,15 @@ final readonly class UnavailableServicesCompilerPass implements CompilerPassInte
             $original = $container->getDefinition($id);
             $text = \sprintf($message, $class);
             if (is_a($class, TransformerInterface::class, true)) {
-                // The code is needed by the transformer registry: the one of the tag (see TransformerLocatorCompilerPass),
-                // or, for a definition tagged without code (deprecated), the one returned by the bundle transformer
-                $code = $this->getTagCode($original)
-                    // @phpstan-ignore method.deprecated (transformer registered without code, until v6.0)
-                    ?? (new \ReflectionClass($class))->newInstanceWithoutConstructor()->getCode();
-                $definition = new Definition(UnavailableTransformer::class, [$code, $text]);
+                // The code is the one of the tag (see TransformerLocatorCompilerPass). A definition tagged without code
+                // is kept: TransformerLocatorCompilerPass fails the compilation. An untagged one (not in the registry,
+                // e.g. only injected in a service) is replaced, its code being its class: it is never looked up by
+                // code, only given by UnavailableTransformer::getCode().
+                $code = $this->getTagCode($original);
+                if (null === $code && $original->hasTag('cleverage.transformer')) {
+                    continue;
+                }
+                $definition = new Definition(UnavailableTransformer::class, [$code ?? $class, $text]);
             } else {
                 $definition = new Definition(UnavailableTask::class, [$text]);
                 $definition->setShared(false);

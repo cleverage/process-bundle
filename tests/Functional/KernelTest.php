@@ -56,6 +56,7 @@ class KernelTest extends KernelTestCase
         $transformers = $transformerRegistry->getTransformers();
         self::assertNotEmpty($transformers);
         self::assertContainsOnlyInstancesOf(TransformerInterface::class, $transformers);
+        self::assertSame($transformerRegistry->getTransformerCodes(), array_keys($transformers));
         self::assertInstanceOf(TransformerInterface::class, $transformerRegistry->getTransformer('sprintf'));
     }
 

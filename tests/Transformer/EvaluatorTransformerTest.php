@@ -162,11 +162,6 @@ class EvaluatorTransformerTest extends TestCase
         $this->resolveOptions(new EvaluatorTransformer(), $options);
     }
 
-    public function testGetCode(): void
-    {
-        self::assertSame('evaluator', (new EvaluatorTransformer())->getCode());
-    }
-
     /**
      * @param array<string, mixed> $options
      *

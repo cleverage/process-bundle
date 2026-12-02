@@ -97,7 +97,7 @@ class GenericTransformerTest extends TestCase
 
     public function testGetCodeRequiresInitialization(): void
     {
-        $transformer = new GenericTransformer(new ContextualOptionResolver(), new TransformerRegistry());
+        $transformer = new GenericTransformer(new ContextualOptionResolver(), new TransformerRegistry(new ServiceLocator([])));
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('The generic transformer is not initialized');
@@ -135,11 +135,6 @@ class GenericTransformerTest extends TestCase
             public function transform(mixed $value, array $options = []): mixed
             {
                 return \is_array($value) ? end($value) : $value;
-            }
-
-            public function getCode(): string
-            {
-                return 'array-first';
             }
         };
         $registry = new TransformerRegistry(new ServiceLocator([

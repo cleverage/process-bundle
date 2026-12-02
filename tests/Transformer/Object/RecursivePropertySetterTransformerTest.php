@@ -25,11 +25,6 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 #[\PHPUnit\Framework\Attributes\UsesClass(TransformerException::class)]
 class RecursivePropertySetterTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('recursive_property_setter', $this->createTransformer()->getCode());
-    }
-
     public function testPropertiesArePropagatedToArrayItems(): void
     {
         $transformer = $this->createTransformer();

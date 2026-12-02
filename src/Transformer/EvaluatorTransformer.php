@@ -57,9 +57,4 @@ class EvaluatorTransformer implements ConfigurableTransformerInterface
     {
         return $this->language->evaluate($options['expression'], $value);
     }
-
-    public function getCode(): string
-    {
-        return 'evaluator';
-    }
 }

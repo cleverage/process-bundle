@@ -30,9 +30,4 @@ class ArrayLastTransformer implements TransformerInterface
         // null for an empty array (no "Undefined array key" warning)
         return array_values(\array_slice($value, -1))[0] ?? null;
     }
-
-    public function getCode(): string
-    {
-        return 'array_last';
-    }
 }

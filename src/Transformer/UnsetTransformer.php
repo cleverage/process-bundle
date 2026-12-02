@@ -60,9 +60,4 @@ class UnsetTransformer implements ConfigurableTransformerInterface
 
         $this->configureWrappedConditionOptions('condition', $resolver);
     }
-
-    public function getCode(): string
-    {
-        return 'unset';
-    }
 }

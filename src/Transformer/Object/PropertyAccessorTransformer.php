@@ -54,14 +54,6 @@ class PropertyAccessorTransformer implements ConfigurableTransformerInterface
         return $this->accessor->getValue($value, $options['property_path']);
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'property_accessor';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired(['property_path']);

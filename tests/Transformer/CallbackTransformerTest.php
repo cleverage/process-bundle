@@ -37,11 +37,6 @@ class CallbackTransformerTest extends TestCase
         (new \ReflectionProperty(CallbackTransformer::class, 'additionalParametersDeprecated'))->setValue(null, false);
     }
 
-    public function testGetCode(): void
-    {
-        self::assertSame('callback', (new CallbackTransformer())->getCode());
-    }
-
     /**
      * @return iterable<string, array{array<string, mixed>, string, mixed}>
      */

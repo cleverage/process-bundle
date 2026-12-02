@@ -21,7 +21,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(SprintfTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(SprintfTransformer::class, 'transform')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(SprintfTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(SprintfTransformer::class, 'configureOptions')]
 class SprintfTransformerTest extends TestCase
 {
@@ -33,13 +32,6 @@ class SprintfTransformerTest extends TestCase
 
         $result = $sprintfTransformer->transform('bar', ['format' => 'foo %s']);
         $this->assertEquals('foo bar', $result);
-    }
-
-    public function testCode(): void
-    {
-        $trimTransformer = new SprintfTransformer();
-        $result = $trimTransformer->getCode();
-        $this->assertEquals('sprintf', $result);
     }
 
     /**

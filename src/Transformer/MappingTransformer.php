@@ -181,14 +181,6 @@ class MappingTransformer implements ConfigurableTransformerInterface
         );
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'mapping';
-    }
-
     protected function configureMappingOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults(

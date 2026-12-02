@@ -16,8 +16,7 @@ namespace CleverAge\ProcessBundle\Attribute;
 /**
  * Registers a transformer service under its code, so that it is only instantiated when a process uses it.
  *
- * Requires autoconfiguration; equivalent to a `cleverage.transformer` tag with a `code` attribute. The code must be the
- * one returned by `TransformerInterface::getCode()`.
+ * Requires autoconfiguration; equivalent to a `cleverage.transformer` tag with a `code` attribute.
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
 final readonly class AsTransformer

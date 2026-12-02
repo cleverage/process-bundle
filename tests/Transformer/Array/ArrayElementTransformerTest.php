@@ -21,7 +21,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(ArrayElementTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ArrayElementTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ArrayElementTransformer::class, 'configureOptions')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(ArrayElementTransformer::class, 'getCode')]
 class ArrayElementTransformerTest extends TestCase
 {
     public function testTransformReturnsNthElementFromArray(): void
@@ -66,14 +65,5 @@ class ArrayElementTransformerTest extends TestCase
         $resolvedOptions = $resolver->resolve();
 
         $this->assertEquals(['index'], array_keys($resolvedOptions));
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $transformer = new ArrayElementTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('array_element', $code);
     }
 }

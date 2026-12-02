@@ -37,14 +37,6 @@ class ExplodeTransformer implements ConfigurableTransformerInterface
         return explode($options['delimiter'], (string) $value);
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'explode';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired(['delimiter']);

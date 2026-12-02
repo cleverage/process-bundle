@@ -21,7 +21,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(SlugifyTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(SlugifyTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(SlugifyTransformer::class, 'configureOptions')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(SlugifyTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\Regex::class)]
 class SlugifyTransformerTest extends TestCase
 {
@@ -73,11 +72,6 @@ class SlugifyTransformerTest extends TestCase
         $this->expectException(InvalidOptionsException::class);
 
         $this->resolveOptions(new SlugifyTransformer(), $options);
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $this->assertSame('slugify', (new SlugifyTransformer())->getCode());
     }
 
     public function testValueThatCannotBeTransliteratedThrows(): void

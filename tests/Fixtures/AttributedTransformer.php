@@ -23,9 +23,4 @@ final class AttributedTransformer implements TransformerInterface
     {
         return $value;
     }
-
-    public function getCode(): string
-    {
-        return 'app_attributed';
-    }
 }

@@ -38,9 +38,4 @@ class DefaultTransformer implements ConfigurableTransformerInterface
 
         return $value;
     }
-
-    public function getCode(): string
-    {
-        return 'default';
-    }
 }

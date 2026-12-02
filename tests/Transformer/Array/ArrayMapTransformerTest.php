@@ -30,11 +30,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\UsesClass(TransformerException::class)]
 class ArrayMapTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('array_map', $this->createTransformer()->getCode());
-    }
-
     public function testTransformersAreAppliedToEachElementAndKeysArePreserved(): void
     {
         $transformer = $this->createTransformer();

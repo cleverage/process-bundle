@@ -47,11 +47,6 @@ class DateFormatTransformer implements ConfigurableTransformerInterface
         return $date->format($options['format']);
     }
 
-    public function getCode(): string
-    {
-        return 'date_format';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired('format');

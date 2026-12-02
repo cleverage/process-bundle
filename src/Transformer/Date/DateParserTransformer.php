@@ -68,11 +68,6 @@ class DateParserTransformer implements ConfigurableTransformerInterface
         return $date;
     }
 
-    public function getCode(): string
-    {
-        return 'date_parser';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired('format');

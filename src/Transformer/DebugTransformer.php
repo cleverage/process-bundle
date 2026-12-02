@@ -33,9 +33,4 @@ class DebugTransformer implements TransformerInterface
 
         return $value;
     }
-
-    public function getCode(): string
-    {
-        return 'dump';
-    }
 }

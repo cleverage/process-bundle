@@ -54,11 +54,6 @@ class RulesTransformer implements ConfigurableTransformerInterface
         return $value;
     }
 
-    public function getCode(): string
-    {
-        return 'rules';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefault('use_value_as_variables', false);

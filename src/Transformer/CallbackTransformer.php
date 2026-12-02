@@ -45,14 +45,6 @@ class CallbackTransformer implements ConfigurableTransformerInterface
         return \call_user_func_array($options['callback'], $parameters);
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'callback';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired(['callback']);

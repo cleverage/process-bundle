@@ -57,9 +57,4 @@ class MultiReplaceTransformer implements ConfigurableTransformerInterface
             }
         );
     }
-
-    public function getCode(): string
-    {
-        return 'multi_replace';
-    }
 }

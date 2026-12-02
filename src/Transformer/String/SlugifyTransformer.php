@@ -62,14 +62,6 @@ class SlugifyTransformer implements ConfigurableTransformerInterface
         return trim((string) $slug, $options['separator']);
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'slugify';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults(

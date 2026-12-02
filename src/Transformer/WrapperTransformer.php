@@ -41,12 +41,4 @@ class WrapperTransformer implements ConfigurableTransformerInterface
         ]);
         $resolver->setAllowedTypes('wrapper_key', ['string', 'int']);
     }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'wrapper';
-    }
 }

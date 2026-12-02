@@ -37,6 +37,9 @@ final readonly class UnavailableTransformer implements TransformerInterface
         throw new LogicException($this->message);
     }
 
+    /**
+     * The code of the replaced transformer (not part of TransformerInterface, the registry uses the code of the tag).
+     */
     public function getCode(): string
     {
         return $this->code;

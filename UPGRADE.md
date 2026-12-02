@@ -70,6 +70,38 @@ A line that `csv_reader` or `input_csv_reader` cannot read (number of columns no
 cannot be parsed) sends `['csv_file' => <path>, 'csv_line' => <line number>, 'csv_values' => <values read>]` to the
 error output. Before, `input_csv_reader` sent its input, the file path: read it from `[csv_file]` in the error branch.
 
+### Code of the transformers
+
+The code of a transformer is only given by the `code` attribute of its `cleverage.transformer` tag, or by the
+`#[AsTransformer(code: '...')]` attribute with autoconfiguration:
+
+- a service tagged `cleverage.transformer` without `code` (deprecated since 5.4), e.g. a transformer autoconfigured
+  without `#[AsTransformer]`, fails the container compilation (`The "App\Transformer\VatTransformer" transformer service
+  (...) is tagged "cleverage.transformer" without a "code" attribute...`): add the attribute or the `code` of the tag,
+  or disable its autoconfiguration (`autoconfigure: false` on its service definition, declared after the `App\:`
+  resource) if it is not a transformer of the registry, e.g. a class only injected in a service (`#[Exclude]` would not
+  register it as a service at all). A decorator of a transformer is not concerned: Symfony does not add the
+  autoconfiguration tags to decorators;
+- a transformer of the bundle redeclared in your application (e.g.
+  `CleverAge\ProcessBundle\Transformer\MappingTransformer` with other arguments) replaces the definition of the bundle
+  and loses its tag: declare the tag with the code of the bundle (`{ name: cleverage.transformer, code: mapping }`, see
+  `config/services/transformer.yaml` of the bundle), the `#[AsTransformer]` attribute cannot be added to a class of the
+  bundle;
+- `TransformerInterface::getCode()` is removed (deprecated since 5.4), as well as the `getCode()` method of the
+  transformers of the bundle (except `GenericTransformer` and `UnavailableTransformer`): remove the calls to it
+  (`parent::getCode()` included), and the `#[\Override]` attribute on your own `getCode()` methods (PHP fails with
+  `has #[\Override] attribute, but no matching parent method exists`), or the methods themselves;
+- `TransformerRegistry::addTransformer()` is removed (deprecated since 5.4), and the service locator is a required
+  argument of the `TransformerRegistry` constructor. In your tests, build the registry with a locator:
+  `new TransformerRegistry(new ServiceLocator(['app_vat' => static fn () => new VatTransformer()]))`;
+- `TransformerRegistryInterface` declares `getTransformerCodes()` (the codes, without instantiating the transformers):
+  implement it in your own implementations;
+- `RegistryCompilerPass` is removed (deprecated since 5.4), it was no longer used by the bundle;
+- a class extending `TransformerRegistry` (`@final` since 5.4) must declare the `$locator` property as non-nullable
+  (`protected ServiceProviderInterface $locator`), and the transformers it adds to `$transformers` itself are no longer
+  given by `hasTransformer()`, `getTransformer()` and `getTransformers()`, which only read the locator: register them in
+  the locator.
+
 ## v5.10
 
 ### Stop strategy and error branch ending on a stop

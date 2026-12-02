@@ -20,7 +20,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(CastTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(CastTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(CastTransformer::class, 'configureOptions')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(CastTransformer::class, 'getCode')]
 class CastTransformerTest extends TestCase
 {
     public function testCastToInt(): void
@@ -93,14 +92,5 @@ class CastTransformerTest extends TestCase
         $resolvedOptions = $resolver->resolve();
 
         $this->assertEquals(['type'], array_keys($resolvedOptions));
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $transformer = new CastTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('cast', $code);
     }
 }

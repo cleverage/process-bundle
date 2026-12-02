@@ -61,14 +61,6 @@ class ConvertValueTransformer implements ConfigurableTransformerInterface
         return $options['map'][$value];
     }
 
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'convert_value';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired(['map']);

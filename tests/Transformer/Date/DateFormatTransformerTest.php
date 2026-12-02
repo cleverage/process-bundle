@@ -19,7 +19,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(DateFormatTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(DateFormatTransformer::class, 'transform')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(DateFormatTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(DateFormatTransformer::class, 'configureOptions')]
 class DateFormatTransformerTest extends TestCase
 {
@@ -56,15 +55,6 @@ class DateFormatTransformerTest extends TestCase
         $transformedValue = $transformer->transform($value, $options);
 
         $this->assertNull($transformedValue);
-    }
-
-    public function testGetCode(): void
-    {
-        $transformer = new DateFormatTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('date_format', $code);
     }
 
     public function testConfigureOptions(): void

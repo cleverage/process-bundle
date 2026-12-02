@@ -36,11 +36,6 @@ class SprintfTransformer implements ConfigurableTransformerInterface
         return vsprintf($options['format'], $value);
     }
 
-    public function getCode(): string
-    {
-        return 'sprintf';
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefault('format', '%s');

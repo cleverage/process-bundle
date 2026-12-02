@@ -35,7 +35,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversMethod(CachedTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(CachedTransformer::class, 'generateCacheKey')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(CachedTransformer::class, 'configureOptions')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(CachedTransformer::class, 'getCode')]
 class CachedTransformerTest extends TestCase
 {
     private ArrayAdapter $cache;
@@ -113,11 +112,6 @@ class CachedTransformerTest extends TestCase
                 ++$this->calls;
 
                 return $value.'!';
-            }
-
-            public function getCode(): string
-            {
-                return 'count';
             }
         };
         $registry = new TransformerRegistry(new ServiceLocator(['count' => static fn (): TransformerInterface => $counter]));
@@ -200,11 +194,6 @@ class CachedTransformerTest extends TestCase
         $transformer = new CachedTransformer($this->createStub(TransformerRegistry::class), $cache, new NullLogger());
 
         self::assertSame(42, $transformer->transform(42, ['cache_key' => 'prefix', 'transformers' => [], 'key_transformers' => [], 'ttl' => null]));
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $this->assertSame('cached', $this->transformer->getCode());
     }
 
     /**
