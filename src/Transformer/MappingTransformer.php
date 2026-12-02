@@ -33,14 +33,6 @@ class MappingTransformer implements ConfigurableTransformerInterface
 {
     use TransformerTrait;
 
-    /**
-     * The target properties whose deprecation (literal key of an array destination) has been triggered: once per
-     * target property.
-     *
-     * @var array<string, true>
-     */
-    private static array $deprecatedLiteralKeys = [];
-
     public function __construct(
         TransformerRegistry $transformerRegistry,
         protected LoggerInterface $logger,
@@ -125,19 +117,10 @@ class MappingTransformer implements ConfigurableTransformerInterface
                 $options['merge_callback']($result, $targetProperty, $transformedValue);
             } elseif ($this->accessor->isWritable($result, $targetProperty)) {
                 $this->accessor->setValue($result, $targetProperty, $transformedValue);
-            } elseif (\is_array($result)) {
-                // Once per target property: it was triggered for each transformed item
-                if (!$this->isSimplePropertyName($targetProperty) && !isset(self::$deprecatedLiteralKeys[$targetProperty])) {
-                    self::$deprecatedLiteralKeys[$targetProperty] = true;
-                    trigger_deprecation(
-                        'cleverage/process-bundle',
-                        '5.2',
-                        "Setting the target property '%s' as a literal key of an array destination is deprecated, it will throw an \\UnexpectedValueException in v6.0. Use '[%s]' to keep a literal key, or the index notation for nested arrays (e.g. '[a][b]').",
-                        $targetProperty,
-                        $targetProperty
-                    );
-                }
+            } elseif (\is_array($result) && $this->isSimplePropertyName($targetProperty)) {
                 $result[$targetProperty] = $transformedValue;
+            } elseif (\is_array($result)) {
+                throw new UnexpectedValueException("The target property '{$targetProperty}' cannot be set in an array destination: use '[{$targetProperty}]' for a literal key, or the index notation for nested arrays (e.g. '[a][b]').");
             } elseif ($result instanceof \stdClass && $this->isSimplePropertyName($targetProperty)) {
                 // Only a simple property name can be added to a \stdClass, nested paths are not created
                 $result->{$targetProperty} = $transformedValue;

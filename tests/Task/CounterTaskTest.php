@@ -20,6 +20,7 @@ use CleverAge\ProcessBundle\Model\AbstractConfigurableTask;
 use CleverAge\ProcessBundle\Model\ProcessHistory;
 use CleverAge\ProcessBundle\Model\ProcessState;
 use CleverAge\ProcessBundle\Task\CounterTask;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 
@@ -76,36 +77,23 @@ class CounterTaskTest extends TestCase
     }
 
     /**
-     * A modulo by zero failed when executed.
+     * @return iterable<string, array{int}>
      */
-    public function testZeroFlushEveryIsRejected(): void
+    public static function provideInvalidFlushEvery(): iterable
     {
-        $this->expectException(InvalidOptionsException::class);
-        $this->expectExceptionMessage('The option "flush_every" of the counter task must be a positive integer (the count is output every "flush_every" executions), 0 given.');
-
-        $this->createTask(0);
+        // A modulo by zero
+        yield 'zero' => [0];
+        // It worked as its absolute value (sign of the modulo) until v6.0
+        yield 'negative' => [-2];
     }
 
-    /**
-     * A negative value works as its absolute value (sign of the modulo): deprecated.
-     */
-    public function testNegativeFlushEveryIsDeprecated(): void
+    #[DataProvider('provideInvalidFlushEvery')]
+    public function testANonPositiveFlushEveryIsRejected(int $flushEvery): void
     {
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
+        $this->expectException(InvalidOptionsException::class);
+        $this->expectExceptionMessage("The option \"flush_every\" of the counter task must be a positive integer (the count is output every \"flush_every\" executions), {$flushEvery} given.");
 
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            [$task, $state] = $this->createTask(-2);
-        } finally {
-            restore_error_handler();
-        }
-
-        self::assertSame(['Since cleverage/process-bundle 5.10: A negative "flush_every" option of the counter task (-2) is deprecated, it works as 2: use a positive integer. It will be rejected in v6.0.'], $deprecations);
-        self::assertSame([null, 2, null, 4, null], $this->executeAll($task, $state, 5));
-        self::assertSame(5, $this->flush($task, $state));
+        $this->createTask($flushEvery);
     }
 
     /**

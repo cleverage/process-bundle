@@ -11,9 +11,9 @@ When a process is executed (with the `cleverage:process:execute` command or with
    the *main branch*, the group of connected tasks that is actually executed (see [orphan tasks](#orphan-tasks))
 3. **initializes** every task, in the order they are configured: the service is fetched from the task registry and
    `initialize` is called on [initializable tasks](02-task_types.md#initializable-tasks) (for configurable tasks, this is
-   where options are validated). An exception thrown by `initialize` is logged as critical and flags the task as
-   stopped, but does not abort the process: it only fails when this task is first executed. This is deprecated since 5.1
-   (an `E_USER_DEPRECATED` error is triggered): in v6.0, the process will fail at this step, before any task is executed
+   where options are validated). An exception thrown by `initialize` is logged as critical and makes the process fail
+   at this step, before any task is executed (with a `ProcessFailedException`); the tasks already initialized are
+   finalized (see [finalizable tasks](02-task_types.md#finalizable-tasks))
 4. gives the process input to the `entry_point` task, if one is defined (otherwise the input is ignored and a warning is
    logged)
 5. **resolves** the tasks of the main branch (see below)
@@ -112,7 +112,7 @@ Only one group of connected tasks, the *main branch*, is executed. It is the gro
 or the `end_point` task if there is no entry point, or else the first configured task. Tasks that are not connected
 to it (not referenced in any `outputs` or `error_outputs` of the main branch) are never executed: a warning
 `Task '<code>' is unreachable` is logged for each of them. They are still initialized and finalized, like every task of
-the process (so a misconfigured orphan task still logs its initialization error). The `cleverage:process:help` command
+the process (so a misconfigured orphan task makes the process fail at the initialization). The `cleverage:process:help` command
 only displays the main branch.
 
 ### Errors and skips

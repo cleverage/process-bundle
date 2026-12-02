@@ -166,18 +166,16 @@ class ProcessManagerFinalizationTest extends TestCase
 
     public function testATaskWhoseInitializationHasFailedIsNotFinalizedWhenTheProcessFails(): void
     {
-        set_error_handler(static fn (): bool => true, \E_USER_DEPRECATED);
-        try {
-            $error = $this->executeFailing([
-                'first' => $this->createTaskConfiguration('@test.finalizable_first', ['bad_init']),
-                'bad_init' => $this->createTaskConfiguration('@test.finalizable_bad_init'),
-            ]);
-        } finally {
-            restore_error_handler();
-        }
+        $error = $this->executeFailing([
+            'first' => $this->createTaskConfiguration('@test.finalizable_first', ['bad_init', 'second']),
+            'bad_init' => $this->createTaskConfiguration('@test.finalizable_bad_init'),
+            // Not initialized: the process fails before
+            'second' => $this->createTaskConfiguration('@test.finalizable_second'),
+        ]);
 
         self::assertInstanceOf(ProcessFailedException::class, $error);
         self::assertSame('Invalid configuration', $error->getPrevious()?->getMessage());
+        // Initialized before the failure, never executed
         self::assertSame(['first (first)'], $this->finalized);
     }
 

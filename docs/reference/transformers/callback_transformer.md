@@ -28,7 +28,6 @@ Options
 | `callback`              | `string\|array` |  **X**   |         | A valid PHP callable (e.g. `mb_strtoupper`, `['App\MyClass', 'myStaticMethod']`), checked with `is_callable` |
 | `left_parameters`       | `array`         |          | `[]`    | Parameters passed before the value                                                                        |
 | `right_parameters`      | `array`         |          | `[]`    | Parameters passed after the value                                                                         |
-| `additional_parameters` | `array`         |          | `[]`    | **Deprecated**: use `right_parameters` instead. Only used when `right_parameters` is empty                |
 
 Examples
 --------

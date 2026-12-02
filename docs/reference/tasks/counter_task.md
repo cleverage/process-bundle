@@ -56,5 +56,5 @@ Notes
   [Advanced workflow](../../04-advanced_workflow.md)), e.g. once at the end of the upstream iteration and once when
   the counter itself is resolved. The final count is only outputted by the first call; the next ones are skipped.
 * `flush_every: 0` is rejected when the options are resolved (`InvalidOptionsException`) since 5.10: it failed on the
-  first execution (`Modulo by zero`). A negative value works as its absolute value (`-3` as `3`): it is deprecated since
-  5.10 and will be rejected in v6.0.
+  first execution (`Modulo by zero`). A negative value is rejected the same way since v6.0: it worked as its absolute
+  value (`-3` as `3`), deprecated since 5.10.
