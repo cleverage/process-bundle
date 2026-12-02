@@ -221,7 +221,14 @@ The former names of the codes with a dash, with underscores instead of dashes, a
 - the `additional_parameters` option of the `callback` transformer is removed (deprecated since 2.0.4): rename it
   `right_parameters`, an `UndefinedOptionsException` is thrown otherwise;
 - a negative `flush_every` option of the `counter` task is rejected with an `InvalidOptionsException` (it worked as
-  its absolute value, deprecated since 5.10): use a positive integer.
+  its absolute value, deprecated since 5.10): use a positive integer;
+- executing a process while it is already running, by itself or through its sub-processes (`A → B → A` with the
+  `process_executor` task), throws a `RecursiveProcessExecutionException` (`Executing the process "A" while it is
+  already running (A -> B -> A) is not allowed...`), before any event is dispatched for the rejected execution (it
+  reset the states of the running process, deprecated since 5.6). In a `process_executor` task, its `error_strategy`
+  applies: with `stop` (default), the parent processes fail. Iterate with an iterable task instead of recursing, or use
+  the `process_launcher` task, which runs the process in a separate PHP process (not detected: bound the recursion
+  yourself).
 
 ### Final classes
 

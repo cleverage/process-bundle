@@ -74,7 +74,10 @@ when the container is compiled.
 **exclusive**: optional boolean (default is false). An execution of an exclusive process fails with a
 `ProcessAlreadyRunningException` while another execution of it is running, from the same PHP process or from another one
 sharing the lock store (cron entries, user interface, schedulers, Messenger workers): it is not executed, and the
-failure is dispatched as any process failure (`EVENT_PROCESS_FAILED`). It requires the
+failure is dispatched as any process failure (`EVENT_PROCESS_FAILED`). Executing it by itself or through its
+sub-processes is rejected before its lock is requested, as for any process, with a
+`RecursiveProcessExecutionException` and no event (see the
+[ProcessExecutorTask](tasks/process_executor_task.md#notes)). It requires the
 [Lock component](https://symfony.com/doc/current/lock.html) (`composer require symfony/lock`, `lock.factory` service of
 the FrameworkBundle): an exclusive process without it is rejected when the container is compiled.
 

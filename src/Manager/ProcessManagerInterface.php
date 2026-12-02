@@ -16,6 +16,7 @@ namespace CleverAge\ProcessBundle\Manager;
 use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
 use CleverAge\ProcessBundle\Exception\MissingProcessException;
 use CleverAge\ProcessBundle\Exception\ProcessFailedException;
+use CleverAge\ProcessBundle\Exception\RecursiveProcessExecutionException;
 use CleverAge\ProcessBundle\Model\ProcessHistory;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -30,8 +31,10 @@ interface ProcessManagerInterface extends ResetInterface
      *
      * @param array<string, mixed> $context
      *
-     * @throws MissingProcessException when the process does not exist
-     * @throws ProcessFailedException  when a task fails with the "stop" error strategy
+     * @throws MissingProcessException            when the process does not exist
+     * @throws ProcessFailedException             when a task fails with the "stop" error strategy
+     * @throws RecursiveProcessExecutionException when the process is already running (by itself or through its
+     *                                            sub-processes), before any event is dispatched
      */
     public function execute(string $processCode, mixed $input = null, array $context = []): mixed;
 
