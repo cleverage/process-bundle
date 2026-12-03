@@ -69,6 +69,18 @@ class KernelTest extends KernelTestCase
     }
 
     /**
+     * #105 - The router task, with its services: each item goes to the branches it matches, else the default branch.
+     */
+    public function testRouter(): void
+    {
+        $processManager = self::getContainer()->get('test.process_manager');
+        self::assertInstanceOf(ProcessManager::class, $processManager);
+
+        self::assertSame(['product', 'other', 'product', 'big'], $processManager->execute('test.router'));
+        self::assertSame(['big', 'error', 'other'], $processManager->execute('test.router_error'));
+    }
+
+    /**
      * @return iterable<string, array{string, list<array<string, mixed>>}>
      */
     public static function provideInputAggregatorProcesses(): iterable

@@ -60,6 +60,7 @@ use CleverAge\ProcessBundle\Task\PropertySetterTask;
 use CleverAge\ProcessBundle\Task\Reporting\AdvancedStatCounterTask;
 use CleverAge\ProcessBundle\Task\Reporting\LoggerTask;
 use CleverAge\ProcessBundle\Task\Reporting\StatCounterTask;
+use CleverAge\ProcessBundle\Task\RouterTask;
 use CleverAge\ProcessBundle\Task\RowAggregatorTask;
 use CleverAge\ProcessBundle\Task\Serialization\DenormalizerTask;
 use CleverAge\ProcessBundle\Task\Serialization\DeserializerTask;
@@ -338,6 +339,15 @@ return static function (ContainerConfigurator $container): void {
         ->share(false)
         ->args([
             service('logger'),
+        ]);
+
+    $services->set(RouterTask::class)
+        ->tag('cleverage.task', ['code' => 'router'])
+        ->share(false)
+        ->args([
+            service('logger'),
+            service('property_accessor'),
+            service('cleverage_process.expression_language'),
         ]);
 
     $services->set(RowAggregatorTask::class)

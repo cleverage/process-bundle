@@ -4,6 +4,10 @@ FilterTask
 Passes the input to the output only if it matches all the configured conditions. Otherwise, the input is sent to the
 error output and the task is skipped.
 
+Use it to drop the items that do not match (and optionally report them through `error_outputs`). To dispatch the items
+between several processings, use the [RouterTask](router_task.md) instead of a cascade of filters linked by their
+`error_outputs` (see the [recipe](../../cookbooks/router.md)).
+
 Task reference
 --------------
 

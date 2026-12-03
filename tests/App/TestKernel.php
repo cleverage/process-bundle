@@ -129,6 +129,60 @@ final class TestKernel extends Kernel
                         ],
                     ],
                 ],
+                // #105 - every item tagged by the branches it goes through (mode "all", default branch)
+                'test.router' => [
+                    'end_point' => 'collect',
+                    'tasks' => [
+                        'entry' => [
+                            'task' => 'constant_iterable_output',
+                            'options' => ['output' => [
+                                ['type' => 'product', 'total' => 10],
+                                ['type' => 'category', 'total' => 10],
+                                ['type' => 'product', 'total' => 2000],
+                            ]],
+                            'outputs' => ['route'],
+                        ],
+                        'route' => [
+                            'task' => 'router',
+                            'options' => [
+                                'mode' => 'all',
+                                'conditions' => [
+                                    'product' => ['match' => ['[type]' => 'product']],
+                                    'big' => ['expression' => 'data["total"] > 1000'],
+                                ],
+                                'default' => 'other',
+                            ],
+                            'branches' => ['product' => ['tag_product'], 'big' => ['tag_big'], 'other' => ['tag_other']],
+                        ],
+                        'tag_product' => ['task' => 'constant_output', 'options' => ['output' => 'product'], 'outputs' => ['collect']],
+                        'tag_big' => ['task' => 'constant_output', 'options' => ['output' => 'big'], 'outputs' => ['collect']],
+                        'tag_other' => ['task' => 'constant_output', 'options' => ['output' => 'other'], 'outputs' => ['collect']],
+                        'collect' => ['task' => 'aggregate_iterable'],
+                    ],
+                ],
+                // #105 - an error while checking a condition (missing key) goes to the error outputs, never to the default
+                // branch; an item of no branch without default branch goes to the error outputs too
+                'test.router_error' => [
+                    'end_point' => 'collect',
+                    'tasks' => [
+                        'entry' => [
+                            'task' => 'constant_iterable_output',
+                            'options' => ['output' => [['total' => 2000], ['type' => 'promo'], ['total' => 10]]],
+                            'outputs' => ['route'],
+                        ],
+                        'route' => [
+                            'task' => 'router',
+                            'options' => ['conditions' => ['big' => ['expression' => 'data["total"] > 1000']], 'default' => 'other'],
+                            'branches' => ['big' => ['tag_big'], 'other' => ['tag_other']],
+                            'error_strategy' => 'skip',
+                            'error_outputs' => ['tag_error'],
+                        ],
+                        'tag_big' => ['task' => 'constant_output', 'options' => ['output' => 'big'], 'outputs' => ['collect']],
+                        'tag_other' => ['task' => 'constant_output', 'options' => ['output' => 'other'], 'outputs' => ['collect']],
+                        'tag_error' => ['task' => 'constant_output', 'options' => ['output' => 'error'], 'outputs' => ['collect']],
+                        'collect' => ['task' => 'aggregate_iterable'],
+                    ],
+                ],
                 // branch_a skips the item 2, branch_b the item 4
                 'test.input_aggregator' => [
                     'end_point' => 'collect',

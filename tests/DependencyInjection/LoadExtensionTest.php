@@ -147,7 +147,7 @@ class LoadExtensionTest extends TestCase
         ExtensionLoader::load([], $container);
 
         $tagged = $container->findTaggedServiceIds('cleverage.task');
-        self::assertCount(58, $tagged);
+        self::assertCount(59, $tagged);
         foreach ($tagged as $id => $tags) {
             // The id is the class name, the code its snake case without the "Task" suffix
             $code = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', (string) preg_replace('/Task$/', '', substr((string) strrchr($id, '\\'), 1))));
