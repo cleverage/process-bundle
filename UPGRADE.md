@@ -63,6 +63,31 @@ property), a `SimpleXMLElement` the values of its first children. Set `allow_not
 value must go through unchanged; the option only accepts a `bool`. Check the processes applying `array_first` to an
 iterable object.
 
+### `slugify` transformer
+
+The defaults of the `slugify` transformer change, and so do the slugs of existing data:
+
+| Option           | 5.x                                      | 6.0                        |
+|------------------|------------------------------------------|----------------------------|
+| `transliterator` | `'NFD; [:Nonspacing Mark:] Remove; NFC'` | `'Any-Latin; Latin-ASCII'` |
+| `strip_tags`     | `true`                                   | `false`                    |
+
+The letters that are not decomposed into a base letter and an accent are transliterated instead of removed (`'Cœur'`
+gives `'coeur'` instead of `'c_ur'`, `'Straße'` `'strasse'` instead of `'stra_e'`), and so are the other scripts
+(`'Привет мир'` gives `'privet_mir'` instead of `''`; which scripts depend on the ICU data installed, see the
+documentation of the transformer). A `<` no longer truncates the value (`'Tom<Jerry'` gives `'tom_jerry'` instead of
+`'tom'`), and the HTML tags are kept as words (`'<b>Foo</b>'` gives `'b_foo_b'` instead of `'foo'`): set
+`strip_tags: true` for an HTML text.
+
+A slug used as a key (to match existing records, in a URL, a file name) changes for these values: set both options to
+keep the slugs of 5.x.
+
+```yaml
+slugify:
+    transliterator: 'NFD; [:Nonspacing Mark:] Remove; NFC'
+    strip_tags: true
+```
+
 ### Error output of the CSV readers
 
 A line that `csv_reader` or `input_csv_reader` cannot read (number of columns not matching the headers, line that
