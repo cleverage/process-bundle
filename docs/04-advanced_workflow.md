@@ -187,6 +187,10 @@ A task can send its output to some of its next tasks only: the tasks of its `bra
 The selection is reset before each execution of the task. `cleverage:process:help` shows the branch leading to each
 task (`[branch <task>.<branch>]`).
 
+The [RouterTask](reference/tasks/router_task.md) selects the branches from conditions on the input (the first matching
+branch or all of them, else a default branch), without code; a custom task calls `setOutputBranch()` itself, e.g. when
+the branch depends on a service (see the [recipe](cookbooks/router.md)).
+
 Unlike a [FilterTask](reference/tasks/filter_task.md) with `error_outputs`, the tasks of a branch are in the main
 branch: the items of no branch are not mixed with the errors of the task. Some behaviours to know:
 - a blocking task in a branch never selected is not proceeded: nothing comes out of it, without error; a flushable

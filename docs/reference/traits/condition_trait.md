@@ -94,6 +94,7 @@ array_filter:
 ## Implementors
 
 * [FilterTask](../tasks/filter_task.md): condition options at the root of the task options
+* [RouterTask](../tasks/router_task.md): condition options of each branch, in its `conditions` option
 * [ColumnAggregatorTask](../tasks/column_aggregator_task.md): `condition` option, checked against
   `{input_column_value: <column value>, input: <input>}` (so use paths like `[input_column_value]` or `[input][key]`)
 * [ArrayFilterTransformer](../transformers/array_filter_transformer.md): `condition` option, checked against each item

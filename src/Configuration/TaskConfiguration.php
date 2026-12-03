@@ -48,17 +48,17 @@ final class TaskConfiguration
     /**
      * The next tasks of each branch, indexed by branch name.
      *
-     * @var array<string, list<TaskConfiguration>>
+     * @var array<int|string, list<TaskConfiguration>>
      */
     protected array $branchTasksConfigurations = [];
 
     protected bool $inErrorBranch = false;
 
     /**
-     * @param array<string, mixed>        $options
-     * @param list<string>                $outputs
-     * @param list<string>                $errorOutputs
-     * @param array<string, list<string>> $branches     tasks receiving the output when the task selects their branch
+     * @param array<string, mixed>            $options
+     * @param list<string>                    $outputs
+     * @param list<string>                    $errorOutputs
+     * @param array<int|string, list<string>> $branches     tasks receiving the output when the task selects their branch
      */
     public function __construct(
         protected string $code,
@@ -140,7 +140,7 @@ final class TaskConfiguration
     /**
      * The codes of the tasks of each branch, indexed by branch name.
      *
-     * @return array<string, list<string>>
+     * @return array<int|string, list<string>>
      */
     public function getBranches(): array
     {
@@ -173,7 +173,7 @@ final class TaskConfiguration
     /**
      * The next tasks of each branch, indexed by branch name: they are also in getNextTasksConfigurations().
      *
-     * @return array<string, list<TaskConfiguration>>
+     * @return array<int|string, list<TaskConfiguration>>
      */
     public function getBranchTasksConfigurations(): array
     {
