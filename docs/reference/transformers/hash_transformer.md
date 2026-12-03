@@ -12,13 +12,15 @@ Transformer reference
 Accepted inputs
 ---------------
 
-Any value that can be cast to `string` (`null` gives the hash of an empty string). An array or an object that is not
-`\Stringable` throws an `UnexpectedValueException` (an array was hashed as the string `Array`).
+`string`, or a scalar or a `\Stringable` cast to a string. `null` gives `null`. An array or another object (a
+`\BackedEnum` included) throws an `UnexpectedValueException`. `null` is not hashed (it gave the
+hash of an empty string, the same for every missing value).
 
 Possible outputs
 ----------------
 
-`string`: the hash, as lowercase hexits by default, or raw binary data if `raw_output` is `true`
+* `string`: the hash, as lowercase hexits by default, or raw binary data if `raw_output` is `true`
+* `null` if the input is `null`
 
 Options
 -------

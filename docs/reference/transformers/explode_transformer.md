@@ -12,12 +12,14 @@ Transformer reference
 Accepted inputs
 ---------------
 
-Any value that can be cast to `string`, or `null`.
+`string`, or a scalar or a `\Stringable` cast to a string. `null` gives `null`. An array or another object (a
+`\BackedEnum` included) throws an `UnexpectedValueException`.
 
 Possible outputs
 ----------------
 
-`array`: the list of parts; an empty array if the input is `null` or an empty string
+* `array`: the list of parts; an empty array for an empty string
+* `null` if the input is `null`
 
 Options
 -------

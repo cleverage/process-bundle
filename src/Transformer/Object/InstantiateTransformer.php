@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Transformer\Object;
 
-use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -27,11 +27,7 @@ final class InstantiateTransformer implements ConfigurableTransformerInterface
      */
     public function transform(mixed $value, array $options = []): mixed
     {
-        if (!\is_array($value)) {
-            throw new UnexpectedValueException('Input value must be an array for transformer instantiate');
-        }
-
-        return (new \ReflectionClass($options['class']))->newInstanceArgs($value);
+        return (new \ReflectionClass($options['class']))->newInstanceArgs(InputPolicy::toArray($value, 'instantiate'));
     }
 
     public function configureOptions(OptionsResolver $resolver): void

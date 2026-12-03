@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\Transformer\String;
 
+use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
+use CleverAge\ProcessBundle\Tests\Fixtures\InputPolicyEnum;
 use CleverAge\ProcessBundle\Transformer\String\SprintfTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -81,5 +83,28 @@ class SprintfTransformerTest extends TestCase
         $transformer->configureOptions($resolver);
 
         $this->assertSame('   42', $transformer->transform([5, 42], $resolver->resolve(['format' => '%*d'])));
+    }
+
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
+    public static function provideInvalidArguments(): iterable
+    {
+        yield 'array argument' => [[['a']], 'array'];
+        yield 'object argument' => [[new \stdClass()], 'stdClass'];
+        yield 'object' => [new \stdClass(), 'stdClass'];
+        yield 'enum' => [InputPolicyEnum::A, InputPolicyEnum::class];
+    }
+
+    /**
+     * An array was formatted as "Array" with a warning, an object without __toString() threw an Error (#405).
+     */
+    #[DataProvider('provideInvalidArguments')]
+    public function testInvalidArgumentIsRejected(mixed $value, string $type): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage("The sprintf transformer expects strings, {$type} given.");
+
+        (new SprintfTransformer())->transform($value, ['format' => '%s']);
     }
 }

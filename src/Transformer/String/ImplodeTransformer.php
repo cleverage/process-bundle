@@ -15,6 +15,7 @@ namespace CleverAge\ProcessBundle\Transformer\String;
 
 use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -33,8 +34,12 @@ final class ImplodeTransformer implements ConfigurableTransformerInterface
      */
     public function transform(mixed $value, array $options = []): string
     {
-        if (!\is_array($value)) {
-            throw new UnexpectedValueException('Given value is not an array');
+        $value = InputPolicy::toArray($value, 'implode');
+        foreach ($value as $item) {
+            // An array was imploded as "Array", an object without __toString() threw an Error
+            if (null !== $item && !\is_scalar($item) && !$item instanceof \Stringable) {
+                throw new UnexpectedValueException(\sprintf('The implode transformer expects an array of strings, %s item given.', get_debug_type($item)));
+            }
         }
 
         return implode($options['separator'], $value);

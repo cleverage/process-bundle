@@ -12,8 +12,8 @@ Transformer reference
 Accepted inputs
 ---------------
 
-`array` containing the `property` key. An `UnexpectedValueException` is thrown if the input is not an array, or if the
-key does not exist (even when the condition is not met).
+`array` containing the `property` key. An `UnexpectedValueException` is thrown if the input is not an array (`null`
+included), or if the key does not exist (even when the condition is not met).
 
 Possible outputs
 ----------------

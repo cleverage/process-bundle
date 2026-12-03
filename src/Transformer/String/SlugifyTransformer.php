@@ -15,6 +15,7 @@ namespace CleverAge\ProcessBundle\Transformer\String;
 
 use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use CleverAge\ProcessBundle\Transformer\Regex;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Options;
@@ -28,13 +29,12 @@ final class SlugifyTransformer implements ConfigurableTransformerInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function transform(mixed $value, array $options = []): string
+    public function transform(mixed $value, array $options = []): ?string
     {
-        if (\is_int($value) || \is_float($value) || \is_bool($value) || $value instanceof \Stringable) {
-            $value = (string) $value;
-        } elseif (!\is_string($value)) {
-            throw new UnexpectedValueException(\sprintf('The slugify transformer expects a string, %s given.', get_debug_type($value)));
+        if (null === $value) {
+            return null;
         }
+        $value = InputPolicy::toString($value, 'slugify');
         /** @var \Transliterator $transliterator */
         $transliterator = $options['transliterator'];
         $string = $transliterator->transliterate($value);

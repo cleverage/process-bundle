@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Transformer\String;
 
-use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -36,13 +36,14 @@ final class HashTransformer implements ConfigurableTransformerInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function transform(mixed $value, array $options = []): string
+    public function transform(mixed $value, array $options = []): ?string
     {
-        if (\is_array($value) || (\is_object($value) && !$value instanceof \Stringable)) {
-            // An array was hashed as the string "Array": the same hash for every array
-            throw new UnexpectedValueException(\sprintf('The hash transformer expects a string, %s given.', get_debug_type($value)));
+        // null is not hashed as "": the same hash for every missing value
+        if (null === $value) {
+            return null;
         }
 
-        return hash((string) $options['algo'], (string) $value, $options['raw_output']);
+        // An array was hashed as the string "Array": the same hash for every array
+        return hash((string) $options['algo'], InputPolicy::toString($value, 'hash'), $options['raw_output']);
     }
 }

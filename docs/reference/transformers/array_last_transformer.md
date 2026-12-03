@@ -12,7 +12,7 @@ Transformer reference
 Accepted inputs
 ---------------
 
-`array`
+`array`. Any other value, `null` included, throws an `UnexpectedValueException`.
 
 Possible outputs
 ----------------

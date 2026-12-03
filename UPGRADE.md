@@ -88,6 +88,49 @@ slugify:
     strip_tags: true
 ```
 
+### Inputs of the transformers
+
+The transformers share one policy for the inputs they do not expect, documented in the "Accepted inputs" section of
+their reference page:
+
+* a string transformer (`convert_value` with `auto_cast`, `date_parser`, `explode`, `hash`, `multi_replace`,
+  `preg_filter`, `preg_match`, `slugify`, `trim`) gives `null` for `null`, casts a scalar or a `\Stringable` to a
+  string, and throws an `UnexpectedValueException` for an array or another object (a `\BackedEnum` included);
+* an array transformer (`array_element`, `array_last`, `array_unset`, `implode`, `instantiate`, `unset`) throws an
+  `UnexpectedValueException` for anything but an array, `null` included;
+* the other transformers keep their own contract, unchanged (`callback`, `cast`, `default`, `mapping`, `rules`...,
+  the arguments of `sprintf`, a date for `date_format`...): see their reference page.
+
+The results change for these inputs:
+
+| Transformer                      | Input                              | 5.x                                    | 6.0                        |
+|----------------------------------|------------------------------------|----------------------------------------|----------------------------|
+| `hash`                           | `null`                             | hash of `''`                           | `null`                     |
+| `slugify`                        | `null`                             | `UnexpectedValueException`             | `null`                     |
+| `explode`                        | `null`                             | `[]`                                   | `null`                     |
+| `multi_replace`                  | `null`                             | `''` (`null` if `replace_mapping` is empty) | `null`                |
+| `preg_filter`                    | `null`                             | `null` or the replaced `''`            | `null`                     |
+| `multi_replace`                  | scalar, empty `replace_mapping`    | returned unchanged                     | cast to a string           |
+| `multi_replace`                  | array, empty `replace_mapping`     | returned unchanged                     | `UnexpectedValueException` |
+| `trim`, `explode`, `multi_replace`, `preg_filter`, `preg_match` | array | `'Array'` (a warning, an exception only when the PHP warnings are thrown) | `UnexpectedValueException` |
+| same, and `convert_value` with `auto_cast` | object without `__toString()`, enum | `Error`                  | `UnexpectedValueException` |
+| `sprintf`, `implode`             | array or object without `__toString()` as an argument or an item | `'Array'` with a warning, or `Error` | `UnexpectedValueException` |
+| `array_element`, `array_last`    | anything but an array              | `TypeError`                            | `UnexpectedValueException` |
+| `date_parser`                    | `[]`                               | returned unchanged                     | `UnexpectedValueException` |
+| `explode`                        | `false`                            | `['']`                                 | `[]` (as `''`)             |
+| `preg_match`                     | `false`                            | the matches of `''`                    | `null` (as `''`)           |
+
+The messages of the exceptions change too: `The <code> transformer expects a string, <type> given.`,
+`The <code> transformer expects an array, <type> given.`, `The sprintf transformer expects strings, <type> given.` and
+`The implode transformer expects an array of strings, <type> item given.`; `convert_value` without `auto_cast` gives
+the type with `get_debug_type()` (`float`, `bool`, `stdClass` instead of `double`, `boolean`, `object`).
+Within a process, these exceptions are wrapped in a `TransformerException` and the `error_strategy` of the task
+applies, as before.
+
+Check the processes that hash, slugify, explode or replace an optional value: a missing value now stays `null`. Add a
+`default` transformer after them where an empty string or an empty array is expected (`explode` followed by
+`array_map` or `implode`, which reject `null`).
+
 ### Error output of the CSV readers
 
 A line that `csv_reader` or `input_csv_reader` cannot read (number of columns not matching the headers, line that
