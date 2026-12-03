@@ -22,6 +22,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversMethod(SlugifyTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(SlugifyTransformer::class, 'configureOptions')]
 #[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\Regex::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class SlugifyTransformerTest extends TestCase
 {
     public function testTransformWithDefaultOptions(): void
@@ -168,12 +169,18 @@ class SlugifyTransformerTest extends TestCase
         $this->assertSame('helene', $transformer->transform($stringable, $options));
     }
 
+    public function testNullValue(): void
+    {
+        $transformer = new SlugifyTransformer();
+
+        $this->assertNull($transformer->transform(null, $this->resolveOptions($transformer)));
+    }
+
     /**
      * @return iterable<string, array{mixed}>
      */
     public static function provideInvalidValues(): iterable
     {
-        yield 'null' => [null];
         yield 'array' => [['a']];
         yield 'object' => [new \stdClass()];
     }

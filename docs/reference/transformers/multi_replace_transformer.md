@@ -13,13 +13,14 @@ Transformer reference
 Accepted inputs
 ---------------
 
-Any value that can be cast to string.
+`string`, or a scalar or a `\Stringable` cast to a string. `null` gives `null`. An array or another object (a
+`\BackedEnum` included) throws an `UnexpectedValueException`.
 
 Possible outputs
 ----------------
 
-`string`: the input with all replacements applied. If `replace_mapping` is empty, the input is returned unchanged
-(not cast).
+* `string`: the input with all replacements applied (cast to a string, even if `replace_mapping` is empty)
+* `null` if the input is `null`
 
 Options
 -------

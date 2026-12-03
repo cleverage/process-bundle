@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Transformer\Array;
 
-use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -27,9 +27,7 @@ final class ArrayUnsetTransformer implements ConfigurableTransformerInterface
      */
     public function transform(mixed $value, array $options = []): mixed
     {
-        if (!\is_array($value)) {
-            throw new UnexpectedValueException('Given value is not an array');
-        }
+        $value = InputPolicy::toArray($value, 'array_unset');
         unset($value[$options['key']]);
 
         return $value;

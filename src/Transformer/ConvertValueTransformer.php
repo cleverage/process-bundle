@@ -35,13 +35,11 @@ final class ConvertValueTransformer implements ConfigurableTransformerInterface
         $input = $value;
         if (!\is_string($value) && !\is_int($value)) { // If not a valid array index
             if (!$options['auto_cast']) {
-                $type = \gettype($value);
+                $type = get_debug_type($value);
                 throw new UnexpectedValueException("Value of type {$type} is not a valid array index, set auto_cast to true to cast it to a string");
             }
-            if (\is_array($value)) { // Array to string conversion is a simple notice so we need to catch it here
-                throw new UnexpectedValueException("Unexpected input of type 'array' in convert_value transformer");
-            }
-            $value = (string) $value; // Let's cast it to string
+            // An array or an object that cannot be cast to a string is rejected
+            $value = InputPolicy::toString($value, 'convert_value');
         }
 
         if (!\array_key_exists($value, $options['map'])) {

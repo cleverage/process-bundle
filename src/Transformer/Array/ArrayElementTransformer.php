@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Transformer\Array;
 
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -26,6 +27,7 @@ final class ArrayElementTransformer implements ConfigurableTransformerInterface
      */
     public function transform(mixed $value, array $options = []): mixed
     {
+        $value = InputPolicy::toArray($value, 'array_element');
         $index = $options['index'];
         // null when the index is outside the array, at either end: no "Undefined array key" warning after the end, and
         // not the first element (as array_slice() would give) before the start

@@ -21,6 +21,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(DateParserTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(DateParserTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(DateParserTransformer::class, 'configureOptions')]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class DateParserTransformerTest extends TestCase
 {
     public function testTransformValidDate(): void

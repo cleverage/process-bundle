@@ -20,6 +20,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(TrimTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(TrimTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(TrimTransformer::class, 'configureOptions')]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class TrimTransformerTest extends TestCase
 {
     public function testTransformTrimsStringWithDefaultCharlist(): void

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Transformer\String;
 
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -24,15 +25,20 @@ final class ExplodeTransformer implements ConfigurableTransformerInterface
     /**
      * @param array<string, mixed> $options
      *
-     * @return list<string>
+     * @return list<string>|null
      */
-    public function transform(mixed $value, array $options = []): array
+    public function transform(mixed $value, array $options = []): ?array
     {
-        if (null === $value || '' === $value) {
+        if (null === $value) {
+            return null;
+        }
+        $value = InputPolicy::toString($value, 'explode');
+        // explode() gives [""] for an empty string
+        if ('' === $value) {
             return [];
         }
 
-        return explode($options['delimiter'], (string) $value);
+        return explode($options['delimiter'], $value);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

@@ -21,6 +21,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(MultiReplaceTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(MultiReplaceTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(MultiReplaceTransformer::class, 'configureOptions')]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class MultiReplaceTransformerTest extends TestCase
 {
     public function testTransform(): void
@@ -65,7 +66,7 @@ class MultiReplaceTransformerTest extends TestCase
 
         $transformedValue = $transformer->transform($value, $options);
 
-        $this->assertEquals('', $transformedValue);
+        $this->assertNull($transformedValue);
     }
 
     public function testConfigureOptions(): void

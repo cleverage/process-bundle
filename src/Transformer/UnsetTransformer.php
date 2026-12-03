@@ -36,9 +36,7 @@ final class UnsetTransformer implements ConfigurableTransformerInterface
      */
     public function transform(mixed $value, array $options = []): array
     {
-        if (!\is_array($value)) {
-            throw new UnexpectedValueException('Given value must be an array');
-        }
+        $value = InputPolicy::toArray($value, 'unset');
 
         if (!\array_key_exists($options['property'], $value)) {
             throw new UnexpectedValueException("Property {$options['property']} does not exists");

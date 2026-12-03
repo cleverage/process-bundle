@@ -24,10 +24,13 @@ final class PregFilterTransformer implements ConfigurableTransformerInterface
      */
     public function transform(mixed $value, array $options = []): ?string
     {
+        if (null === $value) {
+            return null;
+        }
         $pattern = $options['pattern'];
         $replacement = $options['replacement'];
 
-        $result = preg_filter($pattern, $replacement, (string) $value);
+        $result = preg_filter($pattern, $replacement, InputPolicy::toString($value, 'preg_filter'));
         // null is also "no match": a PCRE error (e.g. invalid UTF-8 with the "u" modifier) is not
         if (null === $result) {
             Regex::checkLastError(\is_array($pattern) ? implode('", "', $pattern) : $pattern);

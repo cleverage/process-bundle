@@ -14,12 +14,13 @@ Transformer reference
 Accepted inputs
 ---------------
 
-Any value that can be cast to string.
+`string`, or a scalar or a `\Stringable` cast to a string. `null` gives `null`. An array or another object (a
+`\BackedEnum` included) throws an `UnexpectedValueException`.
 
 Possible outputs
 ----------------
 
-`string|null`: the replaced string, or `null` if no pattern matches.
+`string|null`: the replaced string, or `null` if no pattern matches or if the input is `null`.
 
 An invalid regular expression is rejected with an `InvalidOptionsException` when the options are resolved. A PCRE
 error while matching (e.g. invalid UTF-8 with the `u` modifier, backtracking limit reached) throws an

@@ -21,6 +21,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(ExplodeTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ExplodeTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ExplodeTransformer::class, 'configureOptions')]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class ExplodeTransformerTest extends TestCase
 {
     public function testTransform(): void
@@ -45,9 +46,8 @@ class ExplodeTransformerTest extends TestCase
     {
         $transformer = new ExplodeTransformer();
 
-        $result = $transformer->transform(null, ['delimiter' => ',']);
-
-        $this->assertEquals([], $result);
+        $this->assertNull($transformer->transform(null, ['delimiter' => ',']));
+        $this->assertSame([], $transformer->transform('', ['delimiter' => ',']));
     }
 
     public function testConfigureOptions(): void
