@@ -103,10 +103,10 @@ reads its `ui` key to configure the launch form.
 
 ### Invalid task references
 
-The task codes referenced by the `entry_point` and the `end_point` of the process, and by the `outputs` and the
-`error_outputs` of its tasks, must be tasks of the process. Getting or executing a process with an unknown task
-reference throws an `InvalidProcessConfigurationException` naming the process, the unknown task and where it is
-referenced (e.g. `Unknown task 'missing' in the 'outputs' of the task 'read' (from process: app.import)`).
+The task codes referenced by the `entry_point` and the `end_point` of the process, and by the `outputs`, the
+`error_outputs` and the `branches` of its tasks, must be tasks of the process. Getting or executing a process with an
+unknown task reference throws an `InvalidProcessConfigurationException` naming the process, the unknown task and where
+it is referenced (e.g. `Unknown task 'missing' in the 'outputs' of the task 'read' (from process: app.import)`).
 
 An unknown task reference also fails the container compilation, with the same exception, so that it shows before the
 process is executed. A reference given by an environment variable is only checked when the process is resolved.

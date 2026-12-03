@@ -138,7 +138,8 @@ final class ProcessConfigurationRegistry implements ProcessConfigurationRegistry
                 $rawTaskConfiguration['outputs'],
                 $rawTaskConfiguration['error_outputs'],
                 $rawTaskConfiguration['error_strategy'] ?? $this->defaultErrorStrategy,
-                $rawTaskConfiguration['log_level'] ?: LogLevel::DEBUG
+                $rawTaskConfiguration['log_level'] ?: LogLevel::DEBUG,
+                $rawTaskConfiguration['branches'] ?? []
             );
         }
 
@@ -166,6 +167,14 @@ final class ProcessConfigurationRegistry implements ProcessConfigurationRegistry
                 $nextTaskConfig = $processConfig->getTaskConfiguration($nextTaskCode);
                 $taskConfig->addNextTaskConfiguration($nextTaskConfig);
                 $nextTaskConfig->addPreviousTaskConfiguration($taskConfig);
+            }
+
+            foreach ($taskConfig->getBranches() as $branch => $branchTaskCodes) {
+                foreach ($branchTaskCodes as $branchTaskCode) {
+                    $branchTaskConfig = $processConfig->getTaskConfiguration($branchTaskCode);
+                    $taskConfig->addBranchTaskConfiguration((string) $branch, $branchTaskConfig);
+                    $branchTaskConfig->addPreviousTaskConfiguration($taskConfig);
+                }
             }
 
             foreach ($taskConfig->getErrorOutputs() as $errorTaskCode) {
@@ -220,6 +229,13 @@ final class ProcessConfigurationRegistry implements ProcessConfigurationRegistry
                     throw InvalidProcessConfigurationException::createUnknownTaskReference($processCode, 'error_outputs', $errorTaskCode, $taskCode);
                 }
             }
+            foreach ($taskConfig->getBranches() as $branch => $branchTaskCodes) {
+                foreach ($branchTaskCodes as $branchTaskCode) {
+                    if (!\array_key_exists($branchTaskCode, $taskConfigurations)) {
+                        throw InvalidProcessConfigurationException::createUnknownTaskReference($processCode, "branches.{$branch}", $branchTaskCode, $taskCode);
+                    }
+                }
+            }
         }
         foreach (['entry_point', 'end_point'] as $key) {
             $referencedTaskCode = $rawProcessConfiguration[$key] ?? null;
@@ -230,7 +246,8 @@ final class ProcessConfigurationRegistry implements ProcessConfigurationRegistry
     }
 
     /**
-     * A task listed several times in the outputs of a task would be executed once per occurrence: rejected.
+     * A task listed several times in the outputs of a task would be executed once per occurrence: rejected. A task of a
+     * branch is listed once in the outputs and the branches of a task.
      *
      * @param TaskConfiguration[] $taskConfigurations indexed by task code
      */
@@ -245,6 +262,13 @@ final class ProcessConfigurationRegistry implements ProcessConfigurationRegistry
                 foreach (array_unique(array_diff_assoc($codes, array_unique($codes))) as $duplicateCode) {
                     throw InvalidProcessConfigurationException::createDuplicateTaskReference($processCode, $key, $duplicateCode, $taskCode);
                 }
+            }
+            $codes = $taskConfig->getOutputs();
+            foreach ($taskConfig->getBranches() as $branchTaskCodes) {
+                $codes = [...$codes, ...$branchTaskCodes];
+            }
+            foreach (array_unique(array_diff_assoc($codes, array_unique($codes))) as $duplicateCode) {
+                throw InvalidProcessConfigurationException::createDuplicateBranchTaskReference($processCode, $duplicateCode, $taskCode);
             }
         }
     }

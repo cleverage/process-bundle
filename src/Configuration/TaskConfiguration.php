@@ -45,12 +45,20 @@ final class TaskConfiguration
      */
     protected array $errorTasksConfigurations = [];
 
+    /**
+     * The next tasks of each branch, indexed by branch name.
+     *
+     * @var array<string, list<TaskConfiguration>>
+     */
+    protected array $branchTasksConfigurations = [];
+
     protected bool $inErrorBranch = false;
 
     /**
-     * @param array<string, mixed> $options
-     * @param list<string>         $outputs
-     * @param list<string>         $errorOutputs
+     * @param array<string, mixed>        $options
+     * @param list<string>                $outputs
+     * @param list<string>                $errorOutputs
+     * @param array<string, list<string>> $branches     tasks receiving the output when the task selects their branch
      */
     public function __construct(
         protected string $code,
@@ -62,6 +70,7 @@ final class TaskConfiguration
         protected array $errorOutputs = [],
         protected string $errorStrategy = self::STRATEGY_SKIP,
         protected string $logLevel = LogLevel::CRITICAL,
+        protected array $branches = [],
     ) {
     }
 
@@ -128,6 +137,16 @@ final class TaskConfiguration
         return $this->errorOutputs;
     }
 
+    /**
+     * The codes of the tasks of each branch, indexed by branch name.
+     *
+     * @return array<string, list<string>>
+     */
+    public function getBranches(): array
+    {
+        return $this->branches;
+    }
+
     public function getState(): ProcessState
     {
         return $this->state;
@@ -149,6 +168,54 @@ final class TaskConfiguration
     public function addNextTaskConfiguration(self $nextTaskConfiguration): void
     {
         $this->nextTasksConfigurations[] = $nextTaskConfiguration;
+    }
+
+    /**
+     * The next tasks of each branch, indexed by branch name: they are also in getNextTasksConfigurations().
+     *
+     * @return array<string, list<TaskConfiguration>>
+     */
+    public function getBranchTasksConfigurations(): array
+    {
+        return $this->branchTasksConfigurations;
+    }
+
+    /**
+     * Adds a next task of a branch, also added to the next tasks.
+     */
+    public function addBranchTaskConfiguration(string $branch, self $branchTaskConfiguration): void
+    {
+        $this->branchTasksConfigurations[$branch][] = $branchTaskConfiguration;
+        $this->addNextTaskConfiguration($branchTaskConfiguration);
+    }
+
+    /**
+     * The next tasks receiving the current output: the outputs and the tasks of the branches selected by the task
+     * (ProcessState::setOutputBranch()), in the order of getNextTasksConfigurations().
+     *
+     * @return TaskConfiguration[]
+     */
+    public function getNextTasksConfigurationsForOutput(): array
+    {
+        if ([] === $this->branchTasksConfigurations) {
+            return $this->nextTasksConfigurations;
+        }
+        $excluded = [];
+        $selectedBranches = $this->getState()->getOutputBranches();
+        foreach ($this->branchTasksConfigurations as $branch => $branchTasksConfigurations) {
+            // A numeric branch name is an integer key
+            if (\in_array((string) $branch, $selectedBranches, true)) {
+                continue;
+            }
+            foreach ($branchTasksConfigurations as $branchTaskConfiguration) {
+                $excluded[$branchTaskConfiguration->getCode()] = true;
+            }
+        }
+
+        return array_values(array_filter(
+            $this->nextTasksConfigurations,
+            static fn (self $next): bool => !isset($excluded[$next->getCode()]),
+        ));
     }
 
     /**

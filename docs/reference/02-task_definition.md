@@ -12,6 +12,7 @@ YAML Configuration
     options: <task options>
     outputs: <list of following task codes>
     error_outputs: <list of following task codes>
+    branches: <list of following task codes, by branch name>
     error_strategy: <skip|stop>
     log_level: <emergency|alert|critical|error|warning|notice|info|debug>
 ```
@@ -48,6 +49,22 @@ listed several times throws an `InvalidProcessConfigurationException` when the p
 
 **error_outputs**: optional list of following tasks, receiving the error output of this task (by default its input when
 an error occurs). It can be a simple string. See [errors and skips](../04-advanced_workflow.md#errors-and-skips).
+
+**branches**: optional lists of following tasks, by branch name, receiving the output of this task only when it selects
+their branch (`ProcessState::setOutputBranch()`), in addition to its `outputs`. A branch can be a simple string or an
+empty list. A task listed several times in the `outputs` and `branches` of a task throws an
+`InvalidProcessConfigurationException` when the process is resolved; each listed task must be a task of the same
+process. The tasks of a branch are in the main branch (not in an error branch). See
+[conditional branches](../04-advanced_workflow.md#conditional-branches).
+
+```yaml
+route:
+    task: app_route_by_type     # calls $state->setOutputBranch('product') or setOutputBranch('category')
+    outputs: [log]              # receives every output
+    branches:
+        product: [write_product]
+        category: [write_category, notify]
+```
 
 **error_strategy**: optional, either *skip* or *stop*. Defines if the process continues with the next input or stops
 when the task fails. When not defined, the global `default_error_strategy` is used (*stop* by default). Another value

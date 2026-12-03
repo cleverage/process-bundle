@@ -61,6 +61,13 @@ final class ProcessState
     protected bool $skipped;
 
     /**
+     * The branches of the task selected for the current output, see setOutputBranch().
+     *
+     * @var list<string>
+     */
+    protected array $outputBranches = [];
+
+    /**
      * @var array<string, mixed>|null
      */
     protected ?array $context = null;
@@ -111,6 +118,7 @@ final class ProcessState
     {
         $this->setOutput(null);
         $this->setSkipped(false);
+        $this->outputBranches = [];
         $this->setException();
         $this->errorOutput = null;
         $this->hasErrorOutput = false;
@@ -239,6 +247,26 @@ final class ProcessState
     public function setSkipped(bool $skipped): void
     {
         $this->skipped = $skipped;
+    }
+
+    /**
+     * Selects the branches of the task (its "branches" configuration) receiving the current output, in addition to its
+     * "outputs": the tasks of the other branches are not executed for this output. Without a selected branch, only the
+     * "outputs" receive it. Reset before each execution of the task; with no argument, removes the selection.
+     *
+     * A branch the task does not define makes the execution fail (the error strategy of the task applies).
+     */
+    public function setOutputBranch(string ...$branches): void
+    {
+        $this->outputBranches = array_values(array_unique($branches));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getOutputBranches(): array
+    {
+        return $this->outputBranches;
     }
 
     public function getPreviousState(): ?self

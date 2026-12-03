@@ -170,6 +170,7 @@ class ConfigurationTest extends TestCase
         yield 'error_outputs' => [['tasks' => ['read' => ['task' => 'transformer', 'error_outputs' => ['missing']]]], "Unknown task 'missing' in the 'error_outputs' of the task 'read' (from process: test.process)"];
         yield 'entry_point' => [['entry_point' => 'missing', 'tasks' => ['read' => ['task' => 'transformer']]], "Unknown task 'missing' in the 'entry_point' (from process: test.process)"];
         yield 'end_point' => [['end_point' => 'missing', 'tasks' => ['read' => ['task' => 'transformer']]], "Unknown task 'missing' in the 'end_point' (from process: test.process)"];
+        yield 'branches' => [['tasks' => ['read' => ['task' => 'transformer', 'branches' => ['valid' => ['read'], 'invalid' => ['missing']]]]], "Unknown task 'missing' in the 'branches.invalid' of the task 'read' (from process: test.process)"];
         // The former name of a task whose code has a dash (replaced by underscores before 5.7)
         yield 'former name' => [['tasks' => ['read' => ['task' => 'transformer', 'outputs' => ['next_task']], 'next-task' => ['task' => 'transformer']]], "Unknown task 'next_task' in the 'outputs' of the task 'read' (from process: test.process)"];
     }
@@ -279,5 +280,21 @@ class ConfigurationTest extends TestCase
             't' => ['task' => 'transformer', 'error-outputs' => ['u']],
             'u' => ['task' => 'transformer'],
         ]]]])['configurations']['p']['tasks']['t']);
+    }
+
+    /**
+     * #105 - The branches of a task: a single task code is a list, the names of the branches are kept as given.
+     */
+    public function testBranches(): void
+    {
+        $config = $this->process(['configurations' => ['p' => ['tasks' => [
+            'route' => ['task' => 'transformer', 'branches' => ['type-a' => 'handle_a', 'type_b' => ['handle_b', 'log']]],
+            'handle_a' => ['task' => 'transformer'],
+            'handle_b' => ['task' => 'transformer'],
+            'log' => ['task' => 'transformer'],
+        ]]]]);
+
+        self::assertSame(['type-a' => ['handle_a'], 'type_b' => ['handle_b', 'log']], $config['configurations']['p']['tasks']['route']['branches']);
+        self::assertSame([], $config['configurations']['p']['tasks']['handle_a']['branches']);
     }
 }

@@ -359,6 +359,17 @@ final class CleverAgeProcessBundle extends AbstractBundle
                 ->then(static fn ($item): array => [$item])->end()
                 ->scalarPrototype();
         }
+
+        $definition->arrayNode('branches')
+            ->info('Codes of the tasks receiving the output of the task when it selects their branch (ProcessState::setOutputBranch()), by branch name')
+            ->example(['branch_a' => ['task_a'], 'branch_b' => ['task_b', 'other_task']])
+            ->useAttributeAsKey('name')
+            ->normalizeKeys(false)
+            ->arrayPrototype()
+            ->beforeNormalization()
+            ->ifString()
+            ->then(static fn ($item): array => [$item])->end()
+            ->scalarPrototype();
     }
 
     /**
@@ -387,7 +398,7 @@ final class CleverAgeProcessBundle extends AbstractBundle
     }
 
     /**
-     * A task reference (outputs, error outputs, entry point, end point) that is not a task of its process fails the
+     * A task reference (outputs, error outputs, branches, entry point, end point) that is not a task of its process fails the
      * container compilation, instead of the process when it is executed. A reference to an environment variable is only
      * known at runtime: checked when the process configuration is resolved.
      *
@@ -403,8 +414,16 @@ final class CleverAgeProcessBundle extends AbstractBundle
                 && !str_contains((string) $container->resolveEnvPlaceholders($reference), '%env(');
 
             foreach ($tasks as $taskCode => $taskConfiguration) {
-                foreach (['outputs', 'error_outputs'] as $key) {
-                    $references = \is_array($taskConfiguration[$key] ?? null) ? $taskConfiguration[$key] : [];
+                $referencesByKey = [
+                    'outputs' => $taskConfiguration['outputs'] ?? null,
+                    'error_outputs' => $taskConfiguration['error_outputs'] ?? null,
+                ];
+                $branches = \is_array($taskConfiguration['branches'] ?? null) ? $taskConfiguration['branches'] : [];
+                foreach ($branches as $branch => $branchReferences) {
+                    $referencesByKey["branches.{$branch}"] = $branchReferences;
+                }
+                foreach ($referencesByKey as $key => $references) {
+                    $references = \is_array($references) ? $references : [];
                     foreach (array_filter($references, $isUnknown) as $reference) {
                         throw InvalidProcessConfigurationException::createUnknownTaskReference((string) $processCode, $key, $reference, (string) $taskCode);
                     }

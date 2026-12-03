@@ -531,6 +531,19 @@ class ProcessHelpCommand extends Command
             $description .= ' <fire>{'.implode(', ', $subprocess).'}</fire>';
         }
 
+        // The branches leading to the task: it is executed only when its previous task selects one of them
+        $branches = [];
+        foreach ($task->getPreviousTasksConfigurations() as $previousTask) {
+            foreach ($previousTask->getBranchTasksConfigurations() as $branch => $branchTasks) {
+                if (\in_array($task, $branchTasks, true)) {
+                    $branches[] = "{$previousTask->getCode()}.{$branch}";
+                }
+            }
+        }
+        if ([] !== $branches) {
+            $description .= ' <info>[branch '.implode(', ', array_unique($branches)).']</info>';
+        }
+
         if ('' !== $task->getDescription() && '0' !== $task->getDescription()) {
             $description .= " <comment>{$task->getDescription()}</comment>";
         }

@@ -114,7 +114,7 @@ cleverage_process:
 
 Only one group of connected tasks, the *main branch*, is executed. It is the group containing the `entry_point` task,
 or the `end_point` task if there is no entry point, or else the first configured task. Tasks that are not connected
-to it (not referenced in any `outputs` or `error_outputs` of the main branch) are never executed: a warning
+to it (not referenced in any `outputs`, `branches` or `error_outputs` of the main branch) are never executed: a warning
 `Task '<code>' is unreachable` is logged for each of them. They are still initialized and finalized, like every task of
 the process (so a misconfigured orphan task makes the process fail at the initialization). The `cleverage:process:help` command
 only displays the main branch.
@@ -171,6 +171,29 @@ A task may also control the flow without any error:
   the flows reaching it. It is not a failure for the process manager: the `cleverage_process.end` event is dispatched (not
   `cleverage_process.fail`) and the command exits with code 0. The [StopTask](reference/tasks/stop_task.md) also flags
   the process history as stopped: the process ends as stopped on purpose, not as a failure
+
+### Conditional branches
+
+A task can send its output to some of its next tasks only: the tasks of its `branches` (see
+[task definition](reference/02-task_definition.md)) receive the output only when the task selects their branch with
+`ProcessState::setOutputBranch(string ...$branches)`, during its execution (`execute`, `proceed` or `flush`). Its
+`outputs` always receive it:
+- no branch selected: only the `outputs` receive the output;
+- several branches selected: the tasks of each one receive it, once;
+- a branch the task does not define: the execution fails, the `error_strategy` of the task applies (the output would be
+  lost otherwise);
+- a skipped output (`setSkipped(true)`, an error with the `skip` strategy) goes to no branch.
+
+The selection is reset before each execution of the task. `cleverage:process:help` shows the branch leading to each
+task (`[branch <task>.<branch>]`).
+
+Unlike a [FilterTask](reference/tasks/filter_task.md) with `error_outputs`, the tasks of a branch are in the main
+branch: the items of no branch are not mixed with the errors of the task. Some behaviours to know:
+- a blocking task in a branch never selected is not proceeded: nothing comes out of it, without error; a flushable
+  task in such a branch is still flushed, as after a filter;
+- an `end_point` in a branch returns the last output of that branch, `null` if the branch is never selected;
+- the branches of an item cannot be joined with an [InputAggregatorTask](reference/tasks/input_aggregator_task.md):
+  it waits for an input from each of its `input_codes`, an item going through one branch only is dropped.
 
 ### Wrapping execution in subprocesses
 

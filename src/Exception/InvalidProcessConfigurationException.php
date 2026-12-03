@@ -72,4 +72,16 @@ class InvalidProcessConfigurationException extends \UnexpectedValueException imp
     ): self {
         return new self("The task '{$duplicateTaskCode}' is listed several times in the '{$key}' of the task '{$taskCode}', list it once (from process: {$processCode})");
     }
+
+    /**
+     * A task code listed several times in the "outputs" and the "branches" of a task: a branch would not choose whether
+     * it is executed.
+     */
+    public static function createDuplicateBranchTaskReference(
+        string $processCode,
+        string $duplicateTaskCode,
+        string $taskCode,
+    ): self {
+        return new self("The task '{$duplicateTaskCode}' is listed several times in the 'outputs' and 'branches' of the task '{$taskCode}', list it once (from process: {$processCode})");
+    }
 }
