@@ -64,11 +64,11 @@ final class SlugifyTransformer implements ConfigurableTransformerInterface
     {
         $resolver->setDefaults(
             [
-                'transliterator' => 'NFD; [:Nonspacing Mark:] Remove; NFC',
+                'transliterator' => 'Any-Latin; Latin-ASCII',
                 'replace' => '/[^a-z0-9]+/',
                 'separator' => '_',
                 // strip_tags() removes everything after a "<" (e.g. "Tom<Jerry" gives "tom")
-                'strip_tags' => true,
+                'strip_tags' => false,
             ]
         );
         $resolver->setAllowedTypes('strip_tags', ['bool']);
