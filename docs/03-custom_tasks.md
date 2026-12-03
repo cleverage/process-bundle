@@ -127,6 +127,8 @@ Sometimes, when you execute a task, you need to change how the process continues
 [error management](04-advanced_workflow.md#errors-and-skips) for more details):
 * `ProcessState::setSkipped(true)`: the current output won't be passed to the next tasks (the process continues with
   the next input)
+* `ProcessState::setOutputBranch(string ...$branches)`: the current output is passed to the tasks of these `branches`
+  of the task, in addition to its `outputs` (see [conditional branches](04-advanced_workflow.md#conditional-branches))
 * `ProcessState::stop(?\Throwable $e = null)`: with an exception, the process fails; without exception, only the current
   flow stops (other root tasks, blocking tasks and finalization still run, see
   [errors and skips](04-advanced_workflow.md#errors-and-skips))

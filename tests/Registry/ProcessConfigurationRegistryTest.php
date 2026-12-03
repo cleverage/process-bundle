@@ -106,6 +106,11 @@ class ProcessConfigurationRegistryTest extends TestCase
             ['read' => ['outputs' => ['write'], 'error_outputs' => ['missing']], 'write' => []],
             "Unknown task 'missing' in the 'error_outputs' of the task 'read' (from process: test.process)",
         ];
+        yield 'branches' => [
+            [],
+            ['read' => ['branches' => ['valid' => ['write'], 'invalid' => ['missing']]], 'write' => []],
+            "Unknown task 'missing' in the 'branches.invalid' of the task 'read' (from process: test.process)",
+        ];
         yield 'entry_point' => [
             ['entry_point' => 'missing'],
             ['read' => ['outputs' => ['write']], 'write' => []],
@@ -270,6 +275,9 @@ class ProcessConfigurationRegistryTest extends TestCase
     {
         yield 'outputs' => [['outputs' => ['next', 'other', 'next']], "The task 'next' is listed several times in the 'outputs' of the task 'first', list it once (from process: test.process)"];
         yield 'error_outputs' => [['error_outputs' => ['other', 'other']], "The task 'other' is listed several times in the 'error_outputs' of the task 'first', list it once (from process: test.process)"];
+        yield 'branch' => [['branches' => ['a' => ['next', 'next']]], "The task 'next' is listed several times in the 'outputs' and 'branches' of the task 'first', list it once (from process: test.process)"];
+        yield 'two branches' => [['branches' => ['a' => ['next'], 'b' => ['other', 'next']]], "The task 'next' is listed several times in the 'outputs' and 'branches' of the task 'first', list it once (from process: test.process)"];
+        yield 'outputs and branches' => [['outputs' => ['other'], 'branches' => ['a' => ['other']]], "The task 'other' is listed several times in the 'outputs' and 'branches' of the task 'first', list it once (from process: test.process)"];
     }
 
     /**
@@ -313,6 +321,33 @@ class ProcessConfigurationRegistryTest extends TestCase
             $processConfiguration->getTaskConfigurations()
         );
         self::assertSame(['root' => false, 'error' => true, 'main' => false, 'error_only' => true], $inErrorBranch);
+    }
+
+    /**
+     * #105 - The tasks of the branches are next tasks of the task (main branch, not roots), also listed by branch.
+     */
+    public function testTheTasksOfTheBranchesAreNextTasks(): void
+    {
+        $registry = new ProcessConfigurationRegistry([
+            'test.process' => $this->rawProcess([
+                'route' => ['outputs' => ['log'], 'branches' => ['a' => ['handle_a'], 'b' => ['handle_b'], 'none' => []]],
+                'log' => [],
+                'handle_a' => [],
+                'handle_b' => [],
+            ]),
+        ], 'stop');
+
+        $processConfiguration = $registry->getProcessConfiguration('test.process');
+        $route = $processConfiguration->getTaskConfiguration('route');
+        $codes = static fn (array $tasks): array => array_map(static fn (TaskConfiguration $task): string => $task->getCode(), $tasks);
+
+        self::assertSame(['a' => ['handle_a'], 'b' => ['handle_b'], 'none' => []], $route->getBranches());
+        self::assertSame(['log', 'handle_a', 'handle_b'], $codes($route->getNextTasksConfigurations()));
+        self::assertSame(['a' => ['handle_a'], 'b' => ['handle_b']], array_map($codes, $route->getBranchTasksConfigurations()));
+        self::assertSame(['route'], $codes($processConfiguration->getTaskConfiguration('handle_b')->getPreviousTasksConfigurations()));
+        self::assertFalse($processConfiguration->getTaskConfiguration('handle_b')->isRoot());
+        self::assertFalse($processConfiguration->getTaskConfiguration('handle_b')->isInErrorBranch());
+        self::assertEqualsCanonicalizing(['route', 'log', 'handle_a', 'handle_b'], $processConfiguration->getMainTaskGroup());
     }
 
     /**

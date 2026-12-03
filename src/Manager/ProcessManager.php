@@ -469,7 +469,8 @@ final class ProcessManager implements ProcessManagerInterface
                         // Register the task as not empty
                         $this->addProcessedIterable($taskConfiguration);
                     }
-                    foreach ($taskConfiguration->getNextTasksConfigurations() as $nextTaskConfiguration) {
+                    // The outputs, and the tasks of the branches selected by the task (if any)
+                    foreach ($taskConfiguration->getNextTasksConfigurationsForOutput() as $nextTaskConfiguration) {
                         $this->prepareNextProcess($taskConfiguration, $nextTaskConfiguration);
                         $this->process($nextTaskConfiguration);
 
@@ -577,6 +578,7 @@ final class ProcessManager implements ProcessManagerInterface
             } else {
                 throw new UnexpectedValueException("Unknown execution flag: {$executionFlag}");
             }
+            $this->checkOutputBranches($taskConfiguration);
 
             $exception = $state->getException();
         } catch (\Throwable $e) {
@@ -602,6 +604,26 @@ final class ProcessManager implements ProcessManagerInterface
                 throw new UnexpectedValueException("Unknown error strategy '{$taskConfiguration->getErrorStrategy()}'");
             }
         }
+    }
+
+    /**
+     * A branch selected by the task (ProcessState::setOutputBranch()) must be one of its "branches": the output would
+     * be lost.
+     */
+    protected function checkOutputBranches(TaskConfiguration $taskConfiguration): void
+    {
+        $unknownBranches = array_diff(
+            $taskConfiguration->getState()->getOutputBranches(),
+            array_map(strval(...), array_keys($taskConfiguration->getBranches()))
+        );
+        if ([] === $unknownBranches) {
+            return;
+        }
+        $branches = [] === $taskConfiguration->getBranches()
+            ? 'it defines no branches'
+            : 'its branches are "'.implode('", "', array_keys($taskConfiguration->getBranches())).'"';
+
+        throw new UnexpectedValueException(\sprintf('The task "%s" selected the unknown branch "%s": %s.', $taskConfiguration->getCode(), implode('", "', $unknownBranches), $branches));
     }
 
     /**

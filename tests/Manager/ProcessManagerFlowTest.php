@@ -407,6 +407,139 @@ class ProcessManagerFlowTest extends TestCase
     }
 
     /**
+     * #105 - Only the tasks of the branch selected for an item are executed, with the outputs of the task; the selection
+     * is reset for the next item (no branch selected: only the outputs).
+     */
+    public function testOnlyTheSelectedBranchIsExecuted(): void
+    {
+        $this->execute([
+            'items' => ['type' => 'iterable', 'items' => ['a', 'b', 'c', 'd'], 'outputs' => ['route']],
+            'route' => [
+                'branch_on' => ['a' => 'a', 'b' => 'b', 'c' => 'c'],
+                'outputs' => ['log'],
+                'branches' => ['a' => ['handle_a'], 'b' => ['handle_b', 'also_b'], 'c' => []],
+            ],
+            'log' => [],
+            'handle_a' => [],
+            'handle_b' => [],
+            'also_b' => [],
+        ]);
+
+        self::assertSame([
+            'route:execute:a', 'log:execute:a', 'handle_a:execute:a',
+            'route:execute:b', 'log:execute:b', 'handle_b:execute:b', 'also_b:execute:b',
+            'route:execute:c', 'log:execute:c',
+            'route:execute:d', 'log:execute:d',
+        ], $this->getExecutions());
+    }
+
+    /**
+     * #105 - Numeric branch names (e.g. HTTP status codes) are integer keys of the configuration: selected by their
+     * string name, their tasks are executed (the items were lost).
+     */
+    public function testNumericBranchNames(): void
+    {
+        $this->execute([
+            'items' => ['type' => 'iterable', 'items' => ['a', 'b'], 'outputs' => ['route']],
+            'route' => ['branch_on' => ['a' => '200', 'b' => '404'], 'branches' => [200 => ['ok'], 404 => ['not_found']]],
+            'ok' => [],
+            'not_found' => [],
+        ]);
+
+        self::assertSame(['route:execute:a', 'ok:execute:a', 'route:execute:b', 'not_found:execute:b'], $this->getExecutions());
+    }
+
+    /**
+     * #105 - Several branches selected for an item: the tasks of each one are executed once.
+     */
+    public function testSeveralBranchesSelected(): void
+    {
+        $this->execute([
+            'route' => ['branch_on' => ['' => ['b', 'a', 'b']], 'branches' => ['a' => ['handle_a'], 'b' => ['handle_b'], 'c' => ['handle_c']]],
+            'handle_a' => [],
+            'handle_b' => [],
+            'handle_c' => [],
+        ]);
+
+        self::assertSame(['route:execute:', 'handle_a:execute:', 'handle_b:execute:'], $this->getExecutions());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function provideUnknownBranches(): iterable
+    {
+        yield 'unknown branch' => [['branch_on' => ['1' => 'x', '2' => 'a'], 'branches' => ['a' => ['handle_a']]], 'The task "route" selected the unknown branch "x": its branches are "a".'];
+        yield 'task without branches' => [['branch_on' => ['1' => 'x'], 'outputs' => ['handle_a']], 'The task "route" selected the unknown branch "x": it defines no branches.'];
+    }
+
+    /**
+     * #105 - A branch the task does not define makes the execution fail: its error strategy applies, no next task is
+     * executed.
+     *
+     * @param array<string, mixed> $route
+     */
+    #[DataProvider('provideUnknownBranches')]
+    public function testAnUnknownBranchFails(array $route, string $message): void
+    {
+        $this->execute([
+            'items' => ['type' => 'iterable', 'items' => [1, 2], 'outputs' => ['route']],
+            'route' => $route + ['error_strategy' => 'skip', 'error_outputs' => ['errors']],
+            'handle_a' => [],
+            'errors' => ['record_previous' => true],
+        ]);
+
+        self::assertSame(['route:execute:1', 'errors:execute:1', "errors:previous:route:{$message}", 'route:execute:2', 'handle_a:execute:2'], $this->events);
+    }
+
+    /**
+     * #105 - The items of an iterable task routed to two branches, each one ending with a blocking task: each blocking
+     * task gets the items of its branch; a blocking task of a branch never selected is not proceeded.
+     */
+    public function testBlockingTasksInTheBranches(): void
+    {
+        $this->execute([
+            'items' => ['type' => 'iterable', 'items' => [1, 2, 3, 4], 'outputs' => ['route']],
+            'route' => ['branch_on' => ['1' => 'odd', '2' => 'even', '3' => 'odd', '4' => 'even'], 'branches' => ['odd' => ['odd_aggregate'], 'even' => ['even_aggregate'], 'never' => ['never_aggregate']]],
+            'odd_aggregate' => ['type' => 'blocking', 'outputs' => ['odd_after']],
+            'even_aggregate' => ['type' => 'blocking', 'outputs' => ['even_after']],
+            'never_aggregate' => ['type' => 'blocking', 'outputs' => ['never_after']],
+            'odd_after' => [],
+            'even_after' => [],
+            'never_after' => [],
+        ]);
+
+        $executions = array_values(array_filter($this->events, static fn (string $event): bool => str_contains($event, '_after:') || str_contains($event, ':proceed')));
+        self::assertEqualsCanonicalizing(['odd_aggregate:proceed', 'odd_after:execute:1,3', 'even_aggregate:proceed', 'even_after:execute:2,4'], $executions);
+    }
+
+    /**
+     * @return iterable<string, array{list<int>, mixed}>
+     */
+    public static function provideEndPointInABranch(): iterable
+    {
+        yield 'branch selected' => [[1, 2, 3], 3];
+        yield 'branch never selected' => [[2], null];
+    }
+
+    /**
+     * #105 - An end point in a branch: the process returns its last output, null if the branch is never selected.
+     *
+     * @param list<int> $items
+     */
+    #[DataProvider('provideEndPointInABranch')]
+    public function testEndPointInABranch(array $items, mixed $expected): void
+    {
+        $result = $this->execute([
+            'items' => ['type' => 'iterable', 'items' => $items, 'outputs' => ['route']],
+            'route' => ['branch_on' => ['1' => 'odd', '3' => 'odd'], 'branches' => ['odd' => ['odd_end']]],
+            'odd_end' => [],
+        ], ['end_point' => 'odd_end']);
+
+        self::assertSame($expected, $result);
+    }
+
+    /**
      * @return list<string>
      */
     private function getExecutions(): array
@@ -440,6 +573,7 @@ class ProcessManagerFlowTest extends TestCase
                 'help' => '',
                 'outputs' => $task['outputs'] ?? [],
                 'error_outputs' => $task['error_outputs'] ?? [],
+                'branches' => $task['branches'] ?? [],
                 'error_strategy' => $task['error_strategy'] ?? null,
                 'log_level' => null,
             ];
@@ -496,6 +630,10 @@ class ProcessManagerFlowTest extends TestCase
                 $state->setSkipped(true);
 
                 return;
+            }
+            // branch_on: the branches selected for an item (#105)
+            if (isset($options['branch_on'][$inputString])) {
+                $state->setOutputBranch(...(array) $options['branch_on'][$inputString]);
             }
             if (isset($options['stop_on']) && $options['stop_on'] === $input) {
                 $state->stop();
