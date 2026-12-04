@@ -1,6 +1,9 @@
 Latest
 ------
 
+v6.0
+-----
+
 ## BC breaks
 * [#428](https://github.com/cleverage/process-bundle/issues/428) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later and Symfony 7.4 or 8.x are required, `symfony/polyfill-php83` is no longer required, `symfony/event-dispatcher-contracts` requires 3.4.2 or later (the previous versions trigger the PHP 8.4 "Implicitly marking parameter as nullable" deprecation). Update documentation.
 * [#428](https://github.com/cleverage/process-bundle/issues/428) The class constants are typed: a class redeclaring a protected constant of the bundle must use the same type (see `UPGRADE.md`).
