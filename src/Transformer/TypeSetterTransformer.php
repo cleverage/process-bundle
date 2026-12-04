@@ -15,10 +15,7 @@ namespace CleverAge\ProcessBundle\Transformer;
 
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * @final since 5.4
- */
-class TypeSetterTransformer implements ConfigurableTransformerInterface
+final class TypeSetterTransformer implements ConfigurableTransformerInterface
 {
     public function configureOptions(OptionsResolver $resolver): void
     {
@@ -38,10 +35,5 @@ class TypeSetterTransformer implements ConfigurableTransformerInterface
         settype($value, $options['type']);
 
         return $value;
-    }
-
-    public function getCode(): string
-    {
-        return 'type_setter';
     }
 }

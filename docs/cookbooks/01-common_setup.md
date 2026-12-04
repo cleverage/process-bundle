@@ -8,7 +8,9 @@ With autoconfiguration (`autoconfigure: true`, set in the `_defaults` of the Sym
 the bundle makes the services implementing `CleverAge\ProcessBundle\Model\TaskInterface` not shared, tags
 the ones implementing `CleverAge\ProcessBundle\Transformer\TransformerInterface` with `cleverage.transformer`, and binds
 both to their logging channel (`monolog.logger` tags). Add the `#[AsTransformer(code: '...')]` attribute to your
-transformer classes, so that they are only instantiated when used (see [transformers](../03-custom_tasks.md#transformers)).
+transformer classes, to give their code: they are then only instantiated when used (see
+[transformers](../03-custom_tasks.md#transformers)). A transformer autoconfigured without this attribute fails the
+container compilation.
 
 Without autoconfiguration, example of a generic declaration for all the tasks and transformers of your application:
 
@@ -22,7 +24,7 @@ services:
         tags:
             - { name: monolog.logger, channel: cleverage_process_task }
 
-    # One definition per transformer, the code of the tag being the one returned by getCode()
+    # One definition per transformer, for the code of its tag
     App\Transformer\VatTransformer:
         autowire: true
         tags:
@@ -53,7 +55,7 @@ services:
 
 An `_instanceof` rule cannot give a code per transformer: declare the `cleverage.transformer` tag with its `code` on each
 transformer, or use the `#[AsTransformer]` attribute with autoconfiguration. A `cleverage.transformer` tag without
-`code` is deprecated since 5.4.
+`code` fails the container compilation.
 
 Configuration
 -------------
@@ -61,11 +63,11 @@ Configuration
 Processes are usually defined in a `config/packages/process/` subfolder, imported from the bundle configuration file:
 
 ```yaml
-# config/packages/clever_age_process.yaml
+# config/packages/cleverage_process.yaml
 imports:
     - { resource: process/ }
 
-clever_age_process:
+cleverage_process:
     default_error_strategy: stop
 ```
 
@@ -108,7 +110,7 @@ Here is a minimal CSV-to-CSV workflow built only with tasks shipped with the bun
 
 ```yaml
 # config/packages/process/app/file_import.yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.file_import:
             description: 'Prepare the products CSV file'

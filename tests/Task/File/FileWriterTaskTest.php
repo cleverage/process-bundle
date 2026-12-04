@@ -24,6 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(FileWriterTask::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(AbstractConfigurableTask::class)]
@@ -46,11 +47,11 @@ class FileWriterTaskTest extends TestCase
         (new Filesystem())->remove($this->tmpDir);
     }
 
-    public function testWritesInputAndOutputsFilename(): void
+    public function testWritesInputAndOutputsFilePath(): void
     {
         $filename = $this->tmpDir.'/result.txt';
         $task = new FileWriterTask();
-        $state = $this->createState(['filename' => $filename]);
+        $state = $this->createState(['file_path' => $filename]);
         $task->initialize($state);
 
         $this->write($task, $state, "hello\nworld");
@@ -63,7 +64,7 @@ class FileWriterTaskTest extends TestCase
     {
         $filename = $this->tmpDir.'/sub/dir/result.txt';
         $task = new FileWriterTask();
-        $state = $this->createState(['filename' => $filename]);
+        $state = $this->createState(['file_path' => $filename]);
         $task->initialize($state);
 
         $this->write($task, $state, 'content');
@@ -76,7 +77,7 @@ class FileWriterTaskTest extends TestCase
         $filename = $this->tmpDir.'/result.txt';
         (new Filesystem())->dumpFile($filename, 'previous content');
         $task = new FileWriterTask();
-        $state = $this->createState(['filename' => $filename]);
+        $state = $this->createState(['file_path' => $filename]);
         $task->initialize($state);
 
         $this->write($task, $state, 'first');
@@ -86,7 +87,7 @@ class FileWriterTaskTest extends TestCase
         self::assertSame('second', file_get_contents($filename));
     }
 
-    public function testThrowsOnMissingFilenameOption(): void
+    public function testThrowsOnMissingFilePathOption(): void
     {
         $task = new FileWriterTask();
         $state = $this->createState([]);
@@ -96,12 +97,26 @@ class FileWriterTaskTest extends TestCase
         $task->initialize($state);
     }
 
-    public function testThrowsOnInvalidFilenameOptionType(): void
+    public function testThrowsOnInvalidFilePathOptionType(): void
     {
         $task = new FileWriterTask();
-        $state = $this->createState(['filename' => ['result.txt']]);
+        $state = $this->createState(['file_path' => ['result.txt']]);
 
         $this->expectException(InvalidOptionsException::class);
+
+        $task->initialize($state);
+    }
+
+    /**
+     * The former name of the option (before v6.0) is rejected.
+     */
+    public function testRejectsFormerFilenameOption(): void
+    {
+        $task = new FileWriterTask();
+        $state = $this->createState(['filename' => $this->tmpDir.'/result.txt']);
+
+        $this->expectException(UndefinedOptionsException::class);
+        $this->expectExceptionMessage('The option "filename" does not exist.');
 
         $task->initialize($state);
     }

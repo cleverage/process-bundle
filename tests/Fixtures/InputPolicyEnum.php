@@ -13,14 +13,10 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\Fixtures;
 
-use CleverAge\ProcessBundle\Model\ProcessState;
-use CleverAge\ProcessBundle\Model\TaskInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
-
-#[Autoconfigure(public: true)]
-final class PublicTask implements TaskInterface
+/**
+ * A \BackedEnum is not a \Stringable: rejected by the string transformers (#405).
+ */
+enum InputPolicyEnum: string
 {
-    public function execute(ProcessState $state): void
-    {
-    }
+    case A = 'a';
 }

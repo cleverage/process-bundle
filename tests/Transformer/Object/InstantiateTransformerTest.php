@@ -20,13 +20,9 @@ use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(InstantiateTransformer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class InstantiateTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('instantiate', (new InstantiateTransformer())->getCode());
-    }
-
     public function testListIsPassedAsPositionalArguments(): void
     {
         $transformer = new InstantiateTransformer();
@@ -74,7 +70,7 @@ class InstantiateTransformerTest extends TestCase
         $options = $this->resolveOptions($transformer, ['class' => \ArrayObject::class]);
 
         $this->expectException(\UnexpectedValueException::class);
-        $this->expectExceptionMessage('Input value must be an array for transformer instantiate');
+        $this->expectExceptionMessage('The instantiate transformer expects an array, string given.');
 
         $transformer->transform('foo', $options);
     }

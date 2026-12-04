@@ -19,10 +19,8 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
  * Normalize the given value based on options.
- *
- * @final since 5.4
  */
-class NormalizeTransformer implements ConfigurableTransformerInterface
+final class NormalizeTransformer implements ConfigurableTransformerInterface
 {
     public function __construct(
         protected NormalizerInterface $normalizer,
@@ -45,13 +43,5 @@ class NormalizeTransformer implements ConfigurableTransformerInterface
     public function transform(mixed $value, array $options = []): mixed
     {
         return $this->normalizer->normalize($value, $options['format'], $options['context']);
-    }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'normalize';
     }
 }

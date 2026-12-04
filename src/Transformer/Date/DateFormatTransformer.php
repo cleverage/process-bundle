@@ -24,10 +24,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * transformers:
  *     date_format:
  *         format: Y-m-d
- *
- * @final since 5.4
  */
-class DateFormatTransformer implements ConfigurableTransformerInterface
+final class DateFormatTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options
@@ -45,11 +43,6 @@ class DateFormatTransformer implements ConfigurableTransformerInterface
         }
 
         return $date->format($options['format']);
-    }
-
-    public function getCode(): string
-    {
-        return 'date_format';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

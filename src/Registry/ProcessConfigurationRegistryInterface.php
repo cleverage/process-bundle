@@ -16,11 +16,12 @@ namespace CleverAge\ProcessBundle\Registry;
 use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
 use CleverAge\ProcessBundle\Exception\InvalidProcessConfigurationException;
 use CleverAge\ProcessBundle\Exception\MissingProcessException;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Gives the process configurations (implemented by ProcessConfigurationRegistry, autowired by this interface).
  */
-interface ProcessConfigurationRegistryInterface
+interface ProcessConfigurationRegistryInterface extends ResetInterface
 {
     /**
      * @throws MissingProcessException              when the process does not exist
@@ -37,4 +38,11 @@ interface ProcessConfigurationRegistryInterface
     public function getProcessConfigurations(): array;
 
     public function hasProcessConfiguration(string $processCode): bool;
+
+    /**
+     * The codes of the processes, without resolving their configuration.
+     *
+     * @return list<string>
+     */
+    public function getProcessCodes(): array;
 }

@@ -18,10 +18,8 @@ use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 
 /**
  * Wrapper around JSON files to read them in a stream.
- *
- * @final since 5.4
  */
-class JsonStreamFile implements FileStreamInterface, WritableFileInterface
+final class JsonStreamFile implements FileStreamInterface, WritableFileInterface
 {
     protected \SplFileObject $file;
 

@@ -19,10 +19,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Reads the whole input file and outputs its content.
- *
- * @final since 5.4
  */
-class InputFileReaderTask extends FileReaderTask
+final class InputFileReaderTask extends FileReaderTask
 {
     #[\Override]
     public function initialize(ProcessState $state): void
@@ -38,11 +36,11 @@ class InputFileReaderTask extends FileReaderTask
     protected function getOptions(ProcessState $state): array
     {
         $options = parent::getOptions($state);
-        $filename = $state->getInput();
-        if (!\is_string($filename) || '' === $filename) {
+        $filePath = $state->getInput();
+        if (!\is_string($filePath) || '' === $filePath) {
             throw new UnexpectedValueException('No file path given as input');
         }
-        $options['filename'] = $filename;
+        $options['file_path'] = $filePath;
 
         return $options;
     }
@@ -51,6 +49,6 @@ class InputFileReaderTask extends FileReaderTask
     protected function configureOptions(OptionsResolver $resolver): void
     {
         parent::configureOptions($resolver);
-        $resolver->remove('filename');
+        $resolver->remove('file_path');
     }
 }

@@ -25,16 +25,14 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * Ignores any input.
  *
  * @property CsvFile $csv
- *
- * @final since 5.4
  */
-class CsvWriterTask extends AbstractCsvTask implements BlockingTaskInterface
+final class CsvWriterTask extends AbstractCsvTask implements BlockingTaskInterface
 {
     /**
      * First characters of a value interpreted as a formula by a spreadsheet application (as the CsvEncoder of the
      * Symfony Serializer).
      */
-    private const FORMULAS_START_CHARACTERS = ['=', '-', '+', '@', "\t", "\r", "\n"];
+    private const array FORMULAS_START_CHARACTERS = ['=', '-', '+', '@', "\t", "\r", "\n"];
 
     public function execute(ProcessState $state): void
     {
@@ -127,9 +125,9 @@ class CsvWriterTask extends AbstractCsvTask implements BlockingTaskInterface
     /**
      * @param array<string, mixed> $options
      *
-     * @return list<string>|null
+     * @return list<string>
      */
-    protected function getHeaders(ProcessState $state, array $options): ?array
+    protected function getHeaders(ProcessState $state, array $options): array
     {
         $headers = $options['headers'];
         if (null === $headers) {

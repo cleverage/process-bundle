@@ -20,7 +20,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversClass(ConstantTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ConstantTransformer::class, 'transform')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ConstantTransformer::class, 'configureOptions')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(ConstantTransformer::class, 'getCode')]
 class ConstantTransformerTest extends TestCase
 {
     public function testTransform(): void
@@ -53,14 +52,5 @@ class ConstantTransformerTest extends TestCase
         $transformer->configureOptions($resolver);
 
         $this->assertTrue($resolver->isRequired('constant'));
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $transformer = new ConstantTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('constant', $code);
     }
 }

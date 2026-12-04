@@ -16,17 +16,13 @@ namespace CleverAge\ProcessBundle\Model;
 use CleverAge\ProcessBundle\Exception\RuntimeException;
 use CleverAge\ProcessBundle\Filesystem\TemporaryFile;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Process\Process;
 
-/**
- * @final since 5.4
- */
-class SubprocessInstance
+final class SubprocessInstance
 {
-    final public const OPTION_JSON_BUFFERING = 'json-buffering';
+    public const string OPTION_JSON_BUFFERING = 'json-buffering';
 
     protected Process $process;
 
@@ -40,22 +36,15 @@ class SubprocessInstance
      */
     protected array $options;
 
-    protected string $consolePath;
-
     /**
-     * @deprecated since 5.4, not used; only set when the kernel is passed to the constructor
-     */
-    protected ?string $logDir = null;
-
-    /**
-     * @param string|KernelInterface $consolePath path of the Symfony console; passing the kernel is deprecated since 5.4
-     * @param array<string, mixed>   $context
-     * @param array<string, mixed>   $options
-     * @param string|null            $environment environment of the sub-process (--env), the default one of the console
-     *                                            if null; taken from the kernel when it is passed
+     * @param string               $consolePath path of the Symfony console
+     * @param array<string, mixed> $context
+     * @param array<string, mixed> $options
+     * @param string|null          $environment environment of the sub-process (--env), the default one of the console if
+     *                                          null
      */
     public function __construct(
-        KernelInterface|string $consolePath,
+        protected string $consolePath,
         protected string $processCode,
         protected ?string $input,
         protected array $context = [],
@@ -65,21 +54,6 @@ class SubprocessInstance
         $resolver = new OptionsResolver();
         $this->configureOptions($resolver);
         $this->options = $resolver->resolve($options);
-
-        if ($consolePath instanceof KernelInterface) {
-            trigger_deprecation(
-                'cleverage/process-bundle',
-                '5.4',
-                'Passing a "%s" to "%s::__construct()" is deprecated, pass the path of the console and the environment instead. The argument will only accept a string in v6.0.',
-                KernelInterface::class,
-                self::class,
-            );
-            $this->environment ??= $consolePath->getEnvironment();
-            // @phpstan-ignore property.deprecated (kept for BC until v6.0)
-            $this->logDir = $consolePath->getLogDir().'/process';
-            $consolePath = $consolePath->getProjectDir().'/bin/console';
-        }
-        $this->consolePath = $consolePath;
     }
 
     /**

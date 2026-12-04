@@ -13,9 +13,8 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection\Compiler;
 
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
+use CleverAge\ProcessBundle\CleverAgeProcessBundle;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\UnavailableServicesCompilerPass;
-use CleverAge\ProcessBundle\DependencyInjection\Configuration;
 use CleverAge\ProcessBundle\Task\Debug\StopwatchTask;
 use CleverAge\ProcessBundle\Task\Process\CommandRunnerTask;
 use CleverAge\ProcessBundle\Task\Process\ProcessLauncherTask;
@@ -25,6 +24,7 @@ use CleverAge\ProcessBundle\Task\Serialization\NormalizerTask;
 use CleverAge\ProcessBundle\Task\Serialization\SerializerTask;
 use CleverAge\ProcessBundle\Task\UnavailableTask;
 use CleverAge\ProcessBundle\Task\Validation\ValidatorTask;
+use CleverAge\ProcessBundle\Tests\DependencyInjection\ExtensionLoader;
 use CleverAge\ProcessBundle\Transformer\Serialization\DenormalizeTransformer;
 use CleverAge\ProcessBundle\Transformer\Serialization\NormalizeTransformer;
 use CleverAge\ProcessBundle\Transformer\String\SlugifyTransformer;
@@ -38,13 +38,12 @@ use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\Process\Process;
 
 #[CoversClass(UnavailableServicesCompilerPass::class)]
-#[UsesClass(CleverAgeProcessExtension::class)]
-#[UsesClass(Configuration::class)]
+#[UsesClass(CleverAgeProcessBundle::class)]
 #[UsesClass(NormalizeTransformer::class)]
 #[UsesClass(DenormalizeTransformer::class)]
 class UnavailableServicesCompilerPassTest extends TestCase
 {
-    private const SERIALIZER_TASKS = [NormalizerTask::class, DenormalizerTask::class, SerializerTask::class, DeserializerTask::class];
+    private const array SERIALIZER_TASKS = [NormalizerTask::class, DenormalizerTask::class, SerializerTask::class, DeserializerTask::class];
 
     public function testServicesAreKeptWhenTheirDependenciesAreAvailable(): void
     {
@@ -63,8 +62,8 @@ class UnavailableServicesCompilerPassTest extends TestCase
             $definition = $container->findDefinition($id);
             self::assertSame(UnavailableTask::class, $definition->getClass(), $id);
             self::assertSame([\sprintf(UnavailableServicesCompilerPass::SERIALIZER_MESSAGE, $id)], $definition->getArguments());
-            // Still public (deprecated fallback on the service container), and logged in the tasks channel
-            self::assertTrue($definition->isPublic());
+            // Private as the original task, and logged in the tasks channel
+            self::assertFalse($definition->isPublic());
             self::assertFalse($definition->isShared());
             self::assertSame([['channel' => 'cleverage_process_task']], $definition->getTag('monolog.logger'));
         }
@@ -78,17 +77,29 @@ class UnavailableServicesCompilerPassTest extends TestCase
         self::assertSame(ValidatorTask::class, $container->findDefinition(ValidatorTask::class)->getClass());
     }
 
-    public function testTransformerTaggedWithoutCodeKeepsTheCodeOfTheClass(): void
+    public function testTransformerTaggedWithoutCodeIsKept(): void
     {
         $container = new ContainerBuilder();
-        // e.g. a definition overridden by the application, tagged without code (deprecated)
+        // e.g. a definition overridden by the application, tagged without code: TransformerLocatorCompilerPass fails
         $container->register(NormalizeTransformer::class, NormalizeTransformer::class)->addTag('cleverage.transformer');
+
+        (new UnavailableServicesCompilerPass())->process($container);
+
+        self::assertSame(NormalizeTransformer::class, $container->getDefinition(NormalizeTransformer::class)->getClass());
+    }
+
+    public function testUntaggedTransformerIsReplaced(): void
+    {
+        $container = new ContainerBuilder();
+        // e.g. a definition overridden by the application without autoconfiguration, only injected in a service
+        $container->register(NormalizeTransformer::class, NormalizeTransformer::class);
 
         (new UnavailableServicesCompilerPass())->process($container);
 
         $definition = $container->getDefinition(NormalizeTransformer::class);
         self::assertSame(UnavailableTransformer::class, $definition->getClass());
-        self::assertSame('normalize', $definition->getArgument(0));
+        self::assertSame(NormalizeTransformer::class, $definition->getArgument(0));
+        self::assertSame([], $definition->getTags());
     }
 
     public function testValidatorTaskIsReplacedWithoutValidator(): void
@@ -98,7 +109,7 @@ class UnavailableServicesCompilerPassTest extends TestCase
         $definition = $container->findDefinition(ValidatorTask::class);
         self::assertSame(UnavailableTask::class, $definition->getClass());
         self::assertSame([\sprintf(UnavailableServicesCompilerPass::VALIDATOR_MESSAGE, ValidatorTask::class)], $definition->getArguments());
-        self::assertTrue($definition->isPublic());
+        self::assertFalse($definition->isPublic());
         self::assertFalse($definition->isShared());
         self::assertSame(NormalizerTask::class, $container->findDefinition(NormalizerTask::class)->getClass());
     }
@@ -110,7 +121,7 @@ class UnavailableServicesCompilerPassTest extends TestCase
         $definition = $container->findDefinition(StopwatchTask::class);
         self::assertSame(UnavailableTask::class, $definition->getClass());
         self::assertSame([\sprintf(UnavailableServicesCompilerPass::STOPWATCH_MESSAGE, StopwatchTask::class)], $definition->getArguments());
-        self::assertTrue($definition->isPublic());
+        self::assertFalse($definition->isPublic());
         self::assertFalse($definition->isShared());
         self::assertSame(CommandRunnerTask::class, $container->findDefinition(CommandRunnerTask::class)->getClass());
     }
@@ -123,7 +134,7 @@ class UnavailableServicesCompilerPassTest extends TestCase
             $definition = $container->findDefinition($id);
             self::assertSame(UnavailableTask::class, $definition->getClass(), $id);
             self::assertSame([\sprintf(UnavailableServicesCompilerPass::PROCESS_MESSAGE, $id)], $definition->getArguments());
-            self::assertTrue($definition->isPublic());
+            self::assertFalse($definition->isPublic());
             self::assertFalse($definition->isShared());
         }
         self::assertSame(StopwatchTask::class, $container->findDefinition(StopwatchTask::class)->getClass());
@@ -143,7 +154,7 @@ class UnavailableServicesCompilerPassTest extends TestCase
     private function createContainer(bool $serializer, bool $validator, bool $stopwatch = true, bool $process = true, bool $intl = true): ContainerBuilder
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
         // The class of the services whose id is the class name, as when the container is compiled
         (new ResolveClassPass())->process($container);
         if ($serializer) {

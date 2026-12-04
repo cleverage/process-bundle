@@ -12,6 +12,7 @@
     - [ETL report aggregation](cookbooks/etl_aggregate_reports.md)
     - [Performances monitoring](cookbooks/performances_monitoring.md)
     - [Memory usage analysis](cookbooks/memory_usage_graph.md)
+    - [Dispatching items with a router](cookbooks/router.md)
 - Reference
     - [Process definition](reference/01-process_definition.md)
     - [Task definition](reference/02-task_definition.md)
@@ -74,6 +75,7 @@
         - [ColumnAggregatorTask](reference/tasks/column_aggregator_task.md)
         - [RowAggregatorTask](reference/tasks/row_aggregator_task.md)
         - [FilterTask](reference/tasks/filter_task.md)
+        - [RouterTask](reference/tasks/router_task.md)
         - [GroupByAggregateIterableTask](reference/tasks/group_by_aggregate_iterable_task.md)
         - [SimpleBatchTask](reference/tasks/simple_batch_task.md)
         - [IterableBatchTask](reference/tasks/iterable_batch_task.md)

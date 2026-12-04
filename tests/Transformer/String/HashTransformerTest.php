@@ -22,16 +22,17 @@ use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[CoversClass(HashTransformer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class HashTransformerTest extends TestCase
 {
     public function testTransform(): void
     {
         $transformer = new HashTransformer();
 
-        $this->assertSame('hash', $transformer->getCode());
         $this->assertSame(md5('value'), $transformer->transform('value', $this->resolve(['algo' => 'md5'])));
         $this->assertSame(md5('12'), $transformer->transform(12, $this->resolve(['algo' => 'md5'])));
-        $this->assertSame(md5(''), $transformer->transform(null, $this->resolve(['algo' => 'md5'])));
+        // null is not hashed as "": the same hash for every missing value
+        $this->assertNull($transformer->transform(null, $this->resolve(['algo' => 'md5'])));
         $this->assertSame(hash('sha256', 'value', true), $transformer->transform('value', $this->resolve(['algo' => 'sha256', 'raw_output' => true])));
         $stringable = new class implements \Stringable {
             public function __toString(): string

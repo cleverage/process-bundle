@@ -16,7 +16,7 @@ namespace CleverAge\ProcessBundle\Tests\Task\Process;
 use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
 use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
 use CleverAge\ProcessBundle\Context\ContextualOptionResolver;
-use CleverAge\ProcessBundle\Manager\ProcessManager;
+use CleverAge\ProcessBundle\Manager\ProcessManagerInterface;
 use CleverAge\ProcessBundle\Model\AbstractConfigurableTask;
 use CleverAge\ProcessBundle\Model\ProcessHistory;
 use CleverAge\ProcessBundle\Model\ProcessState;
@@ -38,12 +38,11 @@ use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessHistory::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessState::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessConfigurationRegistry::class)]
-#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases::class)]
 class ProcessExecutorTaskTest extends TestCase
 {
     public function testInputIsPassedToTheSubProcessAndItsOutputIsForwarded(): void
     {
-        $processManager = $this->createMock(ProcessManager::class);
+        $processManager = $this->createMock(ProcessManagerInterface::class);
         $processManager->expects(self::once())
             ->method('execute')
             ->with('child', ['id' => 1], [])
@@ -57,7 +56,7 @@ class ProcessExecutorTaskTest extends TestCase
 
     public function testEachInputExecutesTheSubProcess(): void
     {
-        $processManager = $this->createMock(ProcessManager::class);
+        $processManager = $this->createMock(ProcessManagerInterface::class);
         $processManager->expects(self::exactly(2))
             ->method('execute')
             ->willReturnCallback(static fn (string $code, mixed $input): string => $code.':'.$input);
@@ -77,7 +76,7 @@ class ProcessExecutorTaskTest extends TestCase
 
     public function testNullSubProcessOutputIsForwarded(): void
     {
-        $processManager = $this->createMock(ProcessManager::class);
+        $processManager = $this->createMock(ProcessManagerInterface::class);
         $processManager->expects(self::once())->method('execute')->willReturn(null);
 
         $state = $this->execute($processManager, ['process' => 'child'], 'foo');
@@ -87,7 +86,7 @@ class ProcessExecutorTaskTest extends TestCase
 
     public function testContextOptionIsPassedToTheSubProcess(): void
     {
-        $processManager = $this->createMock(ProcessManager::class);
+        $processManager = $this->createMock(ProcessManagerInterface::class);
         $processManager->expects(self::once())
             ->method('execute')
             ->with('child', 'foo', ['source' => 'import.csv', 'mode' => 'full'])
@@ -105,7 +104,7 @@ class ProcessExecutorTaskTest extends TestCase
 
     public function testProcessCodeIsContextualized(): void
     {
-        $processManager = $this->createMock(ProcessManager::class);
+        $processManager = $this->createMock(ProcessManagerInterface::class);
         $processManager->expects(self::once())->method('execute')->with('child', 'foo', [])->willReturn('done');
 
         $state = $this->execute($processManager, ['process' => '{{ sub }}'], 'foo', ['sub' => 'child']);
@@ -115,7 +114,7 @@ class ProcessExecutorTaskTest extends TestCase
 
     public function testSubProcessExceptionIsPropagated(): void
     {
-        $processManager = $this->createMock(ProcessManager::class);
+        $processManager = $this->createMock(ProcessManagerInterface::class);
         $processManager->expects(self::once())->method('execute')->willThrowException(new \RuntimeException('Sub-process failed'));
 
         $this->expectException(\RuntimeException::class);
@@ -125,7 +124,7 @@ class ProcessExecutorTaskTest extends TestCase
 
     public function testUnknownProcessThrowsAtInitialization(): void
     {
-        $processManager = $this->createMock(ProcessManager::class);
+        $processManager = $this->createMock(ProcessManagerInterface::class);
         $processManager->expects(self::never())->method('execute');
 
         $this->expectException(InvalidConfigurationException::class);
@@ -152,14 +151,14 @@ class ProcessExecutorTaskTest extends TestCase
     public function testInvalidOptionsThrowAtInitialization(array $options, string $exception): void
     {
         $this->expectException($exception);
-        $this->createTask($this->createStub(ProcessManager::class))->initialize($this->createState($options, 'foo'));
+        $this->createTask($this->createStub(ProcessManagerInterface::class))->initialize($this->createState($options, 'foo'));
     }
 
     /**
      * @param array<string, mixed> $options
      * @param array<string, mixed> $context
      */
-    private function execute(ProcessManager $processManager, array $options, mixed $input, array $context = []): ProcessState
+    private function execute(ProcessManagerInterface $processManager, array $options, mixed $input, array $context = []): ProcessState
     {
         $state = $this->createState($options, $input, $context);
         $task = $this->createTask($processManager);
@@ -169,7 +168,7 @@ class ProcessExecutorTaskTest extends TestCase
         return $state;
     }
 
-    private function createTask(ProcessManager $processManager): ProcessExecutorTask
+    private function createTask(ProcessManagerInterface $processManager): ProcessExecutorTask
     {
         return new ProcessExecutorTask(
             $processManager,

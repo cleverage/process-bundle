@@ -19,8 +19,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(TrimTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(TrimTransformer::class, 'transform')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(TrimTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(TrimTransformer::class, 'configureOptions')]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class TrimTransformerTest extends TestCase
 {
     public function testTransformTrimsStringWithDefaultCharlist(): void
@@ -52,15 +52,6 @@ class TrimTransformerTest extends TestCase
         $result = $transformer->transform($value);
 
         $this->assertNull($result);
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $transformer = new TrimTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('trim', $code);
     }
 
     public function testConfigureOptionsSetsDefaultOptions(): void

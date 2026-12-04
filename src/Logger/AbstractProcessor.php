@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Logger;
 
 use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
-use CleverAge\ProcessBundle\Manager\ProcessManager;
+use CleverAge\ProcessBundle\Manager\ProcessManagerInterface;
 use CleverAge\ProcessBundle\Model\ProcessHistory;
 use Monolog\LogRecord;
 
@@ -24,7 +24,7 @@ use Monolog\LogRecord;
 class AbstractProcessor
 {
     public function __construct(
-        protected ProcessManager $processManager,
+        protected ProcessManagerInterface $processManager,
     ) {
     }
 

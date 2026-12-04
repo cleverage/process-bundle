@@ -18,8 +18,8 @@ use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
 use CleverAge\ProcessBundle\Event\ConsoleProcessEvent;
 use CleverAge\ProcessBundle\Exception\InvalidArgumentException;
 use CleverAge\ProcessBundle\Filesystem\JsonStreamFile;
-use CleverAge\ProcessBundle\Manager\ProcessManager;
-use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
+use CleverAge\ProcessBundle\Manager\ProcessManagerInterface;
+use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistryInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -40,16 +40,16 @@ use Symfony\Component\Yaml\Parser;
 #[AsCommand(name: 'cleverage:process:execute', description: 'Execute a process', )]
 class ExecuteProcessCommand extends Command
 {
-    final public const OUTPUT_STDOUT = '-';
+    final public const string OUTPUT_STDOUT = '-';
 
-    final public const OUTPUT_FORMAT_DUMP = 'dump';
+    final public const string OUTPUT_FORMAT_DUMP = 'dump';
 
-    final public const OUTPUT_FORMAT_JSON = 'json-stream';
+    final public const string OUTPUT_FORMAT_JSON = 'json-stream';
 
     public function __construct(
-        protected ProcessManager $processManager,
+        protected ProcessManagerInterface $processManager,
         protected EventDispatcherInterface $eventDispatcher,
-        protected ProcessConfigurationRegistry $processRegistry,
+        protected ProcessConfigurationRegistryInterface $processRegistry,
     ) {
         parent::__construct();
     }

@@ -12,24 +12,19 @@ design them like any other service, with only small specificities:
 - the service should have a **code**, to reference it in the process configurations (`task: <code>`, see
   [task code](#task-code))
 - the service does **not need to be public**: the process manager fetches it from a service locator built from the
-  process configurations when the container is compiled. Only a service that is not referenced by these configurations
-  (e.g. a configuration added at runtime) is fetched from the service container, which requires a public service and
-  is deprecated
+  process configurations when the container is compiled
 - the service should **not be shared** ([`shared: false`](https://symfony.com/doc/current/service_container/shared.html))
 
 Most of the time you don't want a task declared in a process to share some data with another declaration using the
 same service, or even with another instance of your process. Since a task is a service, by default, Symfony will only
 create one instance (keeping values in every attribute of your class). With `shared: false`, a new instance is created
-each time a task configuration is initialized. A shared service referenced by several tasks of the same process is
-deprecated (a deprecation is triggered when the container is compiled) and will be rejected in v6.0.
+each time a task configuration is initialized. A shared service referenced by several tasks of the same process fails
+the container compilation.
 
 With autoconfiguration (`autoconfigure: true`, set in the `_defaults` of the Symfony skeleton), the bundle applies
 these settings to every service implementing `TaskInterface`: `shared: false` and a `monolog.logger` tag on the
-`cleverage_process_task` channel (see [logging](#logging)), as well as `public: true`, only kept for the deprecated
-fallback on the service container: fetching such a task directly from the service container is deprecated since 5.4
-(the task will be private in v6.0), unless the application makes it public itself (`public: true` on the service, in
-`_defaults` or `_instanceof`, or `#[Autoconfigure(public: true)]`). A setting explicitly defined on the service wins
-(e.g. `shared: true`).
+`cleverage_process_task` channel (see [logging](#logging)); the task stays private. A setting explicitly defined on the
+service wins (e.g. `shared: true`).
 
 ```yaml
 # config/services.yaml
@@ -59,8 +54,7 @@ it: the last definition of a service wins.
 ### Task code
 
 A task is referenced in the process configurations by its code (`task: app_my_task`, see
-[task definition](reference/02-task_definition.md#task-attributes); referencing it by its service,
-`service: '@App\Task\MyTask'`, is deprecated since 5.4). Give your task a code: with autoconfiguration, add the
+[task definition](reference/02-task_definition.md#task-attributes)). Give your task a code: with autoconfiguration, add the
 `CleverAge\ProcessBundle\Attribute\AsTask` attribute to the class; without, add a `cleverage.task` tag with a `code`
 attribute to the service. Use an internal prefix in your codes to avoid conflicts
 with the tasks of the bundles. Two services cannot share the same code (the container compilation fails).
@@ -133,6 +127,8 @@ Sometimes, when you execute a task, you need to change how the process continues
 [error management](04-advanced_workflow.md#errors-and-skips) for more details):
 * `ProcessState::setSkipped(true)`: the current output won't be passed to the next tasks (the process continues with
   the next input)
+* `ProcessState::setOutputBranch(string ...$branches)`: the current output is passed to the tasks of these `branches`
+  of the task, in addition to its `outputs` (see [conditional branches](04-advanced_workflow.md#conditional-branches))
 * `ProcessState::stop(?\Throwable $e = null)`: with an exception, the process fails; without exception, only the current
   flow stops (other root tasks, blocking tasks and finalization still run, see
   [errors and skips](04-advanced_workflow.md#errors-and-skips))
@@ -151,10 +147,9 @@ available in `CleverAge\ProcessBundle\Model\AbstractConfigurableTask`.
 Based on [Symfony's OptionsResolver Component](https://symfony.com/doc/current/components/options_resolver.html) this
 abstract class allows you to implement its `configureOptions` method to add your requirements, default values and
 normalizers. Options are resolved (once) during the task initialization, and can be read with `getOptions($state)` or
-`getOption($state, $code)`. If the resolution fails during initialization, the error is logged and the options are
-resolved again (failing the process) when the task is first executed. Going on with the process after an
-initialization failure is deprecated since 5.1: in v6.0, the process will fail before any task is executed (see
-[initializable tasks](02-task_types.md#initializable-tasks)).
+`getOption($state, $code)`. If you override `getOptions()`, it must return an `array` (it was typed `?array` before
+v6.0). If the resolution fails during initialization, the error is logged and the process fails before any task is
+executed (see [initializable tasks](02-task_types.md#initializable-tasks)).
 
 ```php
 namespace App\Task;
@@ -241,10 +236,10 @@ must skip the state (`ProcessState::setSkipped(true)`) instead of outputting the
 ## Transformers
 
 Transformers are another kind of service. They implement `CleverAge\ProcessBundle\Transformer\TransformerInterface`
-(`transform(mixed $value, array $options = []): mixed` and `getCode(): string`) or
+(`transform(mixed $value, array $options = []): mixed`) or
 `CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface` (which adds
 `configureOptions(OptionsResolver $resolver): void`) and are declared with a `cleverage.transformer` tag whose `code`
-attribute is the code returned by `getCode()`: with autoconfiguration, add the
+attribute gives their code: with autoconfiguration, add the
 `CleverAge\ProcessBundle\Attribute\AsTransformer` attribute to the class (the `cleverage.transformer` and
 `monolog.logger` tags are added for you).
 
@@ -271,11 +266,6 @@ class VatTransformer implements ConfigurableTransformerInterface
         $resolver->setDefault('rate', 0.2);
         $resolver->setAllowedTypes('rate', ['float', 'int']);
     }
-
-    public function getCode(): string
-    {
-        return 'app_vat';
-    }
 }
 ```
 
@@ -294,18 +284,14 @@ services:
             - { name: cleverage.transformer, code: app_vat }
 ```
 
-Once properly set up, they are registered in the `CleverAge\ProcessBundle\Registry\TransformerRegistry` (used by the
-`TransformerTask` and every transformer using a sub-list of transformers) under their code, in a service locator: a
-transformer is only instantiated when a process uses it. The code of the tag must be the one returned by
-`TransformerInterface::getCode()` (an exception is thrown otherwise when the transformer is used). Two transformers
-cannot share the same code (the container compilation fails).
+Once properly set up, they are registered in the transformer registry
+(`CleverAge\ProcessBundle\Registry\TransformerRegistryInterface`, used by the `TransformerTask` and every transformer
+using a sub-list of transformers) under their code, in a service locator: a transformer is only instantiated when a
+process uses it. Two transformers cannot share the same code, and a transformer tagged without `code` (e.g.
+autoconfigured without the attribute) cannot be registered: in both cases, the container compilation fails. A service
+tagged with several codes is registered under each of them.
 
-`TransformerInterface::getCode()` is deprecated since 5.4: the code is given by the tag or the attribute, and the method
-will be removed from the interface in v6.0. Until then, keep implementing it, returning the same code.
-
-A transformer tagged without `code` (e.g. autoconfigured without the attribute) still works, but it is instantiated with
-the registry and registered with `TransformerRegistry::addTransformer()`, which is deprecated since 5.4: the `code` will
-be required in v6.0.
+`TransformerRegistryInterface::getTransformerCodes()` gives the registered codes without instantiating the transformers.
 
 When creating a new transformer for your project, use an internal prefix in your codes to avoid conflicts with potential
 standard additions.

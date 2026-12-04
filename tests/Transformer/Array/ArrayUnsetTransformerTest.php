@@ -21,13 +21,9 @@ use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(ArrayUnsetTransformer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class ArrayUnsetTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('array_unset', (new ArrayUnsetTransformer())->getCode());
-    }
-
     /**
      * @return iterable<string, array{array<mixed>, string|int, array<mixed>}>
      */
@@ -57,7 +53,7 @@ class ArrayUnsetTransformerTest extends TestCase
         $transformer = new ArrayUnsetTransformer();
 
         $this->expectException(\UnexpectedValueException::class);
-        $this->expectExceptionMessage('Given value is not an array');
+        $this->expectExceptionMessage('The array_unset transformer expects an array, ArrayObject given.');
 
         $transformer->transform(new \ArrayObject(['id' => 1]), $this->resolveOptions($transformer, ['key' => 'id']));
     }

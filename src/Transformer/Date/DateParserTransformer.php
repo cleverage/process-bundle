@@ -15,6 +15,7 @@ namespace CleverAge\ProcessBundle\Transformer\Date;
 
 use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -24,17 +25,16 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * transformers:
  *     date_parser:
  *         format: Y-m-d
- *
- * @final since 5.4
  */
-class DateParserTransformer implements ConfigurableTransformerInterface
+final class DateParserTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options
      */
     public function transform(mixed $value, array $options = []): mixed
     {
-        if (!$value || $value instanceof \DateTime) {
+        // An empty array is rejected, as any array
+        if ((!$value && [] !== $value) || $value instanceof \DateTime) {
             return $value;
         }
 
@@ -42,11 +42,7 @@ class DateParserTransformer implements ConfigurableTransformerInterface
             return \DateTime::createFromImmutable($value);
         }
 
-        if (\is_int($value) || \is_float($value) || \is_bool($value) || $value instanceof \Stringable) {
-            $value = (string) $value;
-        } elseif (!\is_string($value)) {
-            throw new UnexpectedValueException(\sprintf('The date_parser transformer expects a string, %s given.', get_debug_type($value)));
-        }
+        $value = InputPolicy::toString($value, 'date_parser');
 
         $date = \DateTime::createFromFormat($options['format'], $value);
 
@@ -66,11 +62,6 @@ class DateParserTransformer implements ConfigurableTransformerInterface
         }
 
         return $date;
-    }
-
-    public function getCode(): string
-    {
-        return 'date_parser';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

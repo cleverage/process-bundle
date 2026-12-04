@@ -13,7 +13,8 @@ Transformer reference
 Accepted inputs
 ---------------
 
-Any value that can be cast to `string`, or `null`.
+`string`, or a scalar or a `\Stringable` cast to a string. `null` gives `null`. An array or another object (a
+`\BackedEnum` included) throws an `UnexpectedValueException`.
 
 Possible outputs
 ----------------

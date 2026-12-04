@@ -20,29 +20,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(TaskConfiguration::class)]
 class TaskConfigurationTest extends TestCase
 {
-    public function testGetErrorsIsDeprecated(): void
-    {
-        $taskConfiguration = new TaskConfiguration('task', 'service', [], errorOutputs: ['error']);
-
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $errors = $taskConfiguration->getErrors();
-        } finally {
-            restore_error_handler();
-        }
-
-        self::assertSame(['error'], $errors);
-        self::assertSame(
-            ['Since cleverage/process-bundle 2.0.4: The "CleverAge\ProcessBundle\Configuration\TaskConfiguration::getErrors()" method is deprecated, use "getErrorOutputs()" instead.'],
-            $deprecations
-        );
-    }
-
     public function testHasAncestorAndHasDescendant(): void
     {
         // a -> b -> d, a -> c -> d, d -(error)-> e, a -> a (ignored)

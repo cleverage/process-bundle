@@ -22,10 +22,8 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 /**
  * Read an iterable from the input, then set one or more properties on each of its items, using values read from the
  * input itself.
- *
- * @final since 5.4
  */
-class RecursivePropertySetterTransformer implements ConfigurableTransformerInterface
+final class RecursivePropertySetterTransformer implements ConfigurableTransformerInterface
 {
     public function __construct(
         protected PropertyAccessorInterface $accessor,
@@ -78,14 +76,6 @@ class RecursivePropertySetterTransformer implements ConfigurableTransformerInter
         }
 
         return $iterable;
-    }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'recursive_property_setter';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

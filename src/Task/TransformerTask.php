@@ -16,7 +16,7 @@ namespace CleverAge\ProcessBundle\Task;
 use CleverAge\ProcessBundle\Exception\TransformerException;
 use CleverAge\ProcessBundle\Model\AbstractConfigurableTask;
 use CleverAge\ProcessBundle\Model\ProcessState;
-use CleverAge\ProcessBundle\Registry\TransformerRegistry;
+use CleverAge\ProcessBundle\Registry\TransformerRegistryInterface;
 use CleverAge\ProcessBundle\Transformer\TransformerInterface;
 use CleverAge\ProcessBundle\Transformer\TransformerTrait;
 use Psr\Log\LoggerInterface;
@@ -24,10 +24,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Transform an array of data based on mapping and sub-transformers.
- *
- * @final since 5.4
  */
-class TransformerTask extends AbstractConfigurableTask
+final class TransformerTask extends AbstractConfigurableTask
 {
     use TransformerTrait;
 
@@ -35,7 +33,7 @@ class TransformerTask extends AbstractConfigurableTask
 
     public function __construct(
         protected LoggerInterface $logger,
-        TransformerRegistry $transformerRegistry,
+        TransformerRegistryInterface $transformerRegistry,
     ) {
         $this->transformerRegistry = $transformerRegistry;
     }

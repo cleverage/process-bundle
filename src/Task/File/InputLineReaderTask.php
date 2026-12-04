@@ -18,10 +18,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Reads an input file line by line and outputs each line.
- *
- * @final since 5.4
  */
-class InputLineReaderTask extends LineReaderTask
+final class InputLineReaderTask extends LineReaderTask
 {
     /**
      * @return array<string, mixed>
@@ -31,7 +29,7 @@ class InputLineReaderTask extends LineReaderTask
     {
         $options = parent::getOptions($state);
         if (null !== $state->getInput()) {
-            $options['filename'] = $state->getInput();
+            $options['file_path'] = $state->getInput();
         }
 
         return $options;
@@ -41,6 +39,6 @@ class InputLineReaderTask extends LineReaderTask
     protected function configureOptions(OptionsResolver $resolver): void
     {
         parent::configureOptions($resolver);
-        $resolver->remove('filename');
+        $resolver->remove('file_path');
     }
 }

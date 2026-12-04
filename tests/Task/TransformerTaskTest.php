@@ -51,6 +51,7 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 #[\PHPUnit\Framework\Attributes\UsesClass(CallbackTransformer::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(MappingTransformer::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(TrimTransformer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Configuration\DidYouMean::class)]
 class TransformerTaskTest extends TestCase
 {
@@ -228,6 +229,8 @@ class TransformerTaskTest extends TestCase
             'trim' => static fn (): TrimTransformer => new TrimTransformer(),
             // The mapping transformer uses the registry itself
             'mapping' => static function () use (&$registry): MappingTransformer {
+                \assert($registry instanceof TransformerRegistry);
+
                 return new MappingTransformer($registry, new NullLogger(), PropertyAccess::createPropertyAccessor());
             },
         ]));

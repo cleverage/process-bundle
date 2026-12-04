@@ -5,7 +5,7 @@ This recipe describes a typical ETL flow: read a CSV file, reject invalid lines,
 then write the result to another CSV file while logging some statistics.
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.etl_file_sync:
             description: 'Normalize the catalog CSV file'

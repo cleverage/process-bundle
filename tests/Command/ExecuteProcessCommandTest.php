@@ -18,7 +18,7 @@ use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
 use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
 use CleverAge\ProcessBundle\Event\ConsoleProcessEvent;
 use CleverAge\ProcessBundle\Filesystem\JsonStreamFile;
-use CleverAge\ProcessBundle\Manager\ProcessManager;
+use CleverAge\ProcessBundle\Manager\ProcessManagerInterface;
 use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -35,7 +35,6 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 #[UsesClass(ProcessConfigurationRegistry::class)]
 #[UsesClass(ConsoleProcessEvent::class)]
 #[UsesClass(JsonStreamFile::class)]
-#[UsesClass(\CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases::class)]
 #[UsesClass(\CleverAge\ProcessBundle\Configuration\DidYouMean::class)]
 class ExecuteProcessCommandTest extends TestCase
 {
@@ -202,7 +201,7 @@ class ExecuteProcessCommandTest extends TestCase
 
     public function testTheProcessCodesAndTheOutputFormatsAreCompleted(): void
     {
-        $processManager = $this->createStub(ProcessManager::class);
+        $processManager = $this->createStub(ProcessManagerInterface::class);
         $registry = new ProcessConfigurationRegistry(
             ['test.process' => ['options' => [], 'entry_point' => null, 'end_point' => null, 'description' => '', 'help' => '', 'public' => false, 'tasks' => []]],
             'stop'
@@ -230,7 +229,7 @@ class ExecuteProcessCommandTest extends TestCase
         };
         $process = ['options' => [], 'entry_point' => null, 'end_point' => null, 'description' => '', 'help' => '', 'public' => true, 'tasks' => []];
         $registry = new ProcessConfigurationRegistry(['test.invalid' => ['entry_point' => 'missing'] + $process, 'test.valid' => $process], 'stop', [], $logger);
-        $tester = new CommandCompletionTester(new ExecuteProcessCommand($this->createStub(ProcessManager::class), new EventDispatcher(), $registry));
+        $tester = new CommandCompletionTester(new ExecuteProcessCommand($this->createStub(ProcessManagerInterface::class), new EventDispatcher(), $registry));
 
         self::assertSame(['test.invalid', 'test.valid'], $tester->complete(['']));
         self::assertSame([], $logger->records);
@@ -238,7 +237,7 @@ class ExecuteProcessCommandTest extends TestCase
 
     private function createTester(\PHPUnit\Framework\MockObject\Rule\InvocationOrder $executions, mixed $result = null): CommandTester
     {
-        $processManager = $this->createMock(ProcessManager::class);
+        $processManager = $this->createMock(ProcessManagerInterface::class);
         $processManager->expects($executions)->method('execute')->willReturn($result);
         $registry = new ProcessConfigurationRegistry(
             [
@@ -264,7 +263,6 @@ class ExecuteProcessCommandTest extends TestCase
                         'description' => '',
                         'help' => '',
                         'outputs' => [],
-                        'errors' => [],
                         'error_outputs' => [],
                         'error_strategy' => null,
                         'log_level' => null,

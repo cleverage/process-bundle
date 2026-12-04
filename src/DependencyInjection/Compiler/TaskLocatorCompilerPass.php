@@ -62,7 +62,7 @@ final class TaskLocatorCompilerPass implements CompilerPassInterface
 
     /**
      * A shared service referenced by several tasks of a process runs all of them with the same instance: the options of
-     * the last initialization apply to every task, and their states are mixed. Deprecated, rejected in v6.0.
+     * the last initialization apply to every task, and their states are mixed: rejected.
      *
      * @param array<string, list<string>> $taskCodesByService
      */
@@ -70,21 +70,14 @@ final class TaskLocatorCompilerPass implements CompilerPassInterface
     {
         foreach ($taskCodesByService as $id => $taskCodes) {
             if (\count($taskCodes) > 1 && $container->findDefinition($id)->isShared()) {
-                trigger_deprecation(
-                    'cleverage/process-bundle',
-                    '5.6',
-                    'The service "%s" is used by the tasks "%s" of the process "%s", but it is shared: all these tasks run with the same instance (and the options of one of them). Declare the service with "shared: false". Shared services used by several tasks of a process are deprecated, they will be rejected in v6.0.',
-                    $id,
-                    implode('", "', $taskCodes),
-                    $processCode
-                );
+                throw new InvalidArgumentException(\sprintf('The service "%s" is used by the tasks "%s" of the process "%s", but it is shared: all these tasks would run with the same instance (and the options of one of them). Declare the service with "shared: false".', $id, implode('", "', $taskCodes), $processCode));
             }
         }
     }
 
     /**
-     * Sets the "service" of the tasks configured with a "task" code. The configurations are not resolved (parameters),
-     * only the "service" key is set.
+     * Sets the internal "service" key of the tasks from their "task" code. The configurations are not resolved
+     * (parameters), only the "service" key is set.
      */
     private function resolveTaskCodes(ContainerBuilder $container, mixed $configurations): mixed
     {

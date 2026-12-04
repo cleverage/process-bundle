@@ -28,7 +28,6 @@ use Symfony\Component\Console\Tester\CommandTester;
 #[UsesClass(TaskConfiguration::class)]
 #[UsesClass(ProcessConfigurationRegistry::class)]
 #[UsesClass(InvalidProcessConfigurationException::class)]
-#[UsesClass(\CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases::class)]
 class ListProcessCommandTest extends TestCase
 {
     public function testThePublicProcessesAreListedSortedByCode(): void
@@ -94,7 +93,6 @@ class ListProcessCommandTest extends TestCase
                         'description' => '',
                         'help' => '',
                         'outputs' => [],
-                        'errors' => [],
                         'error_outputs' => [],
                         'error_strategy' => null,
                         'log_level' => null,

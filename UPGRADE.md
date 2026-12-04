@@ -1,6 +1,347 @@
 Upgrade Guide
 =============
 
+## v6.0
+
+### PHP and Symfony versions
+
+PHP 8.2 and Symfony 6.4 are no longer supported: upgrade to PHP 8.3 or later and to Symfony 7.4 or 8.x before
+installing v6.0 (Composer keeps the bundle on v5 otherwise).
+
+### Root of the configuration
+
+The root key of the configuration is renamed from `clever_age_process` to `cleverage_process`, like the other
+`cleverage_*` names of the bundle. The former key is no longer recognized: `cache:clear` fails with
+`There is no extension able to load the configuration for "clever_age_process" (in "<file>")…`. Find every use of the
+former key (YAML files, including the processes of `config/packages/process/` and the `when@<env>` sections, PHP and
+XML configuration, kernel):
+
+```bash
+grep -rn 'clever_age_process' config/ src/
+```
+
+and rename it to `cleverage_process`: the YAML key (`cleverage_process:`),
+`$container->extension('cleverage_process', [...])` in a PHP configuration, whose generated config builder is
+`Symfony\Config\CleverageProcessConfig` (instead of `CleverAgeProcessConfig`). The name of the file created by the
+Flex recipe (`config/packages/clever_age_process.yaml`) is free, you can rename it `cleverage_process.yaml`.
+`config:dump-reference cleverage_process` gives the reference of the configuration.
+
+### Typed class constants
+
+The class constants of the bundle are typed. A class extending `ProcessHelpCommand` (internal) and redeclaring one of
+its protected constants must declare it with the same type: `ProcessHelpCommand::CHAR_*` are `string`
+(`protected const string CHAR_NODE = '●';`), `ProcessHelpCommand::BRANCH_SIZE` / `INDENT_SIZE` are `int`. The other
+classes declaring typed constants are `final` (see [Final classes](#final-classes)).
+
+### Narrowed native types
+
+Native types that were never `null` in practice no longer accept it. A class extending a class of the bundle and
+overriding one of these members must declare the narrowed type (a nullable type is a fatal error):
+
+- `AbstractConfigurableTask::getOptions()` returns `array` (instead of `?array`):
+  `protected function getOptions(ProcessState $state): array`;
+- `CsvResource::$lineNumber` is an `int` (instead of `?int`).
+
+`ProcessState::getContextualizedOptions()` returns `array` and `ProcessHistory::$startDate` is a `\DateTimeInterface`
+(both classes are `final`): remove a `?? []` or a `null` check on them, now useless.
+
+### `array_first` transformer
+
+The `allow_not_iterable` option of the `array_first` transformer has its documented meaning again (it was inverted
+since v4.0), and an iterable object returns its first element:
+
+| Input                                        | 5.x                              | 6.0                        |
+|----------------------------------------------|----------------------------------|----------------------------|
+| scalar, `null` or object, default (`false`)  | returned unchanged               | `UnexpectedValueException` |
+| scalar or `null`, `allow_not_iterable: true` | `TypeError`                      | returned unchanged         |
+| object, `allow_not_iterable: true`           | its first property (any scope)   | returned unchanged         |
+| `Traversable`                                | its first property, or `false`   | its first element          |
+| generator already run                        | `false`                          | `UnexpectedValueException` |
+
+Before 6.0, `reset()` was called on objects: an iterator, a generator or an `ArrayObject` returned `false` (no
+property), a `SimpleXMLElement` the values of its first children. Set `allow_not_iterable: true` where a non-iterable
+value must go through unchanged; the option only accepts a `bool`. Check the processes applying `array_first` to an
+iterable object.
+
+### `slugify` transformer
+
+The defaults of the `slugify` transformer change, and so do the slugs of existing data:
+
+| Option           | 5.x                                      | 6.0                        |
+|------------------|------------------------------------------|----------------------------|
+| `transliterator` | `'NFD; [:Nonspacing Mark:] Remove; NFC'` | `'Any-Latin; Latin-ASCII'` |
+| `strip_tags`     | `true`                                   | `false`                    |
+
+The letters that are not decomposed into a base letter and an accent are transliterated instead of removed (`'Cœur'`
+gives `'coeur'` instead of `'c_ur'`, `'Straße'` `'strasse'` instead of `'stra_e'`), and so are the other scripts
+(`'Привет мир'` gives `'privet_mir'` instead of `''`; which scripts depend on the ICU data installed, see the
+documentation of the transformer). A `<` no longer truncates the value (`'Tom<Jerry'` gives `'tom_jerry'` instead of
+`'tom'`), and the HTML tags are kept as words (`'<b>Foo</b>'` gives `'b_foo_b'` instead of `'foo'`): set
+`strip_tags: true` for an HTML text.
+
+A slug used as a key (to match existing records, in a URL, a file name) changes for these values: set both options to
+keep the slugs of 5.x.
+
+```yaml
+slugify:
+    transliterator: 'NFD; [:Nonspacing Mark:] Remove; NFC'
+    strip_tags: true
+```
+
+### Inputs of the transformers
+
+The transformers share one policy for the inputs they do not expect, documented in the "Accepted inputs" section of
+their reference page:
+
+* a string transformer (`convert_value` with `auto_cast`, `date_parser`, `explode`, `hash`, `multi_replace`,
+  `preg_filter`, `preg_match`, `slugify`, `trim`) gives `null` for `null`, casts a scalar or a `\Stringable` to a
+  string, and throws an `UnexpectedValueException` for an array or another object (a `\BackedEnum` included);
+* an array transformer (`array_element`, `array_last`, `array_unset`, `implode`, `instantiate`, `unset`) throws an
+  `UnexpectedValueException` for anything but an array, `null` included;
+* the other transformers keep their own contract, unchanged (`callback`, `cast`, `default`, `mapping`, `rules`...,
+  the arguments of `sprintf`, a date for `date_format`...): see their reference page.
+
+The results change for these inputs:
+
+| Transformer                      | Input                              | 5.x                                    | 6.0                        |
+|----------------------------------|------------------------------------|----------------------------------------|----------------------------|
+| `hash`                           | `null`                             | hash of `''`                           | `null`                     |
+| `slugify`                        | `null`                             | `UnexpectedValueException`             | `null`                     |
+| `explode`                        | `null`                             | `[]`                                   | `null`                     |
+| `multi_replace`                  | `null`                             | `''` (`null` if `replace_mapping` is empty) | `null`                |
+| `preg_filter`                    | `null`                             | `null` or the replaced `''`            | `null`                     |
+| `multi_replace`                  | scalar, empty `replace_mapping`    | returned unchanged                     | cast to a string           |
+| `multi_replace`                  | array, empty `replace_mapping`     | returned unchanged                     | `UnexpectedValueException` |
+| `trim`, `explode`, `multi_replace`, `preg_filter`, `preg_match` | array | `'Array'` (a warning, an exception only when the PHP warnings are thrown) | `UnexpectedValueException` |
+| same, and `convert_value` with `auto_cast` | object without `__toString()`, enum | `Error`                  | `UnexpectedValueException` |
+| `sprintf`, `implode`             | array or object without `__toString()` as an argument or an item | `'Array'` with a warning, or `Error` | `UnexpectedValueException` |
+| `array_element`, `array_last`    | anything but an array              | `TypeError`                            | `UnexpectedValueException` |
+| `date_parser`                    | `[]`                               | returned unchanged                     | `UnexpectedValueException` |
+| `explode`                        | `false`                            | `['']`                                 | `[]` (as `''`)             |
+| `preg_match`                     | `false`                            | the matches of `''`                    | `null` (as `''`)           |
+
+The messages of the exceptions change too: `The <code> transformer expects a string, <type> given.`,
+`The <code> transformer expects an array, <type> given.`, `The sprintf transformer expects strings, <type> given.` and
+`The implode transformer expects an array of strings, <type> item given.`; `convert_value` without `auto_cast` gives
+the type with `get_debug_type()` (`float`, `bool`, `stdClass` instead of `double`, `boolean`, `object`).
+Within a process, these exceptions are wrapped in a `TransformerException` and the `error_strategy` of the task
+applies, as before.
+
+Check the processes that hash, slugify, explode or replace an optional value: a missing value now stays `null`. Add a
+`default` transformer after them where an empty string or an empty array is expected (`explode` followed by
+`array_map` or `implode`, which reject `null`).
+
+### Error output of the CSV readers
+
+A line that `csv_reader` or `input_csv_reader` cannot read (number of columns not matching the headers, line that
+cannot be parsed) sends `['csv_file' => <path>, 'csv_line' => <line number>, 'csv_values' => <values read>]` to the
+error output. Before, `input_csv_reader` sent its input, the file path: read it from `[csv_file]` in the error branch.
+
+### Renamed task options
+
+Equivalent options have the same name in every task (without deprecation in 5.x):
+
+| Tasks                                       | 5.x                | 6.0         |
+|---------------------------------------------|--------------------|-------------|
+| `file_reader`, `file_writer`, `line_reader` | `filename`         | `file_path` |
+| `input_folder_browser`                      | `base_folder_path` | `base_path` |
+
+A former name fails when the process starts with `The option "filename" does not exist. Defined options are: …`.
+Find them in the processes:
+
+```bash
+grep -rnE '\b(filename|base_folder_path):' config/
+```
+
+and rename the occurrences in the options of the tasks listed above only. The search also finds a task named
+`filename`, a `filename` key of the data built by the process (`constant_output`, `mapping`...), or the `filename`
+option of a bridge task (`archive_zip` / `archive_unzip`, renamed in archive-process-bundle v3.0, see its upgrade
+guide): leave those unchanged here. A class extending `FileReaderTask` or `LineReaderTask` reads
+`$options['file_path']`.
+
+`input_folder_browser` now adds a single `/` between a non-empty `base_path` and the input, as `input_csv_reader`
+does: `base_path: /data` and the input `imports` browse `/data/imports` (`/dataimports` before). A base path used as a
+prefix of the folder name (`/data/prefix_`) must be moved to the input. With a non-empty `base_path`, remove the
+leading `/` of the input: `base_path: /data` and the input `/imports` browse `/data//imports` (the folder is found, but
+the file paths output contain `//`).
+
+### Code of the transformers
+
+The code of a transformer is only given by the `code` attribute of its `cleverage.transformer` tag, or by the
+`#[AsTransformer(code: '...')]` attribute with autoconfiguration:
+
+- a service tagged `cleverage.transformer` without `code` (deprecated since 5.4), e.g. a transformer autoconfigured
+  without `#[AsTransformer]`, fails the container compilation (`The "App\Transformer\VatTransformer" transformer service
+  (...) is tagged "cleverage.transformer" without a "code" attribute...`): add the attribute or the `code` of the tag,
+  or disable its autoconfiguration (`autoconfigure: false` on its service definition, declared after the `App\:`
+  resource) if it is not a transformer of the registry, e.g. a class only injected in a service (`#[Exclude]` would not
+  register it as a service at all). A decorator of a transformer is not concerned: Symfony does not add the
+  autoconfiguration tags to decorators;
+- a transformer of the bundle redeclared in your application (e.g.
+  `CleverAge\ProcessBundle\Transformer\MappingTransformer` with other arguments) replaces the definition of the bundle
+  and loses its tag: declare the tag with the code of the bundle (`{ name: cleverage.transformer, code: mapping }`, see
+  `config/services/transformer.php` of the bundle), the `#[AsTransformer]` attribute cannot be added to a class of the
+  bundle;
+- `TransformerInterface::getCode()` is removed (deprecated since 5.4), as well as the `getCode()` method of the
+  transformers of the bundle (except `GenericTransformer` and `UnavailableTransformer`): remove the calls to it
+  (`parent::getCode()` included), and the `#[\Override]` attribute on your own `getCode()` methods (PHP fails with
+  `has #[\Override] attribute, but no matching parent method exists`), or the methods themselves;
+- `TransformerRegistry::addTransformer()` is removed (deprecated since 5.4), and the service locator is a required
+  argument of the `TransformerRegistry` constructor. In your tests, build the registry with a locator:
+  `new TransformerRegistry(new ServiceLocator(['app_vat' => static fn () => new VatTransformer()]))`;
+- `TransformerRegistryInterface` declares `getTransformerCodes()` (the codes, without instantiating the transformers):
+  implement it in your own implementations;
+- `RegistryCompilerPass` is removed (deprecated since 5.4), it was no longer used by the bundle;
+- `TransformerRegistry` only reads its locator: a transformer must be registered in the locator (a tagged service) to be
+  given by `hasTransformer()`, `getTransformer()` and `getTransformers()`; the class is `final` (see
+  [Final classes](#final-classes)).
+
+### Tasks and service container
+
+The tasks are only fetched from the service locator of the task registry, built from the process configurations when
+the container is compiled:
+
+- the `service` key of the task configurations is removed (deprecated since 5.4): `cache:clear` fails with
+  `Unrecognized option "service" under "cleverage_process.configurations.<process>.tasks.<task>"`. Reference the task by
+  its code (`task: transformer`, given on the reference page of each task), and give a code to your own tasks with
+  `#[AsTask(code: '...')]` or the `code` attribute of their `cleverage.task` tag (see the 5.4 section);
+- a task of a process configuration unknown when the container is compiled (e.g. added at runtime) is no longer
+  fetched from the service container: it fails with `Unable to resolve service reference for Task '<task>'`;
+- the tasks and transformers of the bundle, and the tasks of your application autoconfigured with `TaskInterface`, are
+  private: `$container->get(<task or transformer>)` fails. Use dependency injection, or in a functional test the test
+  container (`static::getContainer()->get()`), which only keeps the services that are used, or make your own task
+  public (`public: true` on its service or `#[Autoconfigure(public: true)]`);
+- the `ProcessManager` constructor no longer takes the service container as first argument, and its
+  `TaskRegistryInterface $taskRegistry` argument is required, before `$stopCheckers`:
+  `new ProcessManager($processLogger, $taskLogger, $processConfigurationRegistry, $contextualOptionResolver, $eventDispatcher, $taskRegistry)`;
+  only the definitions or subclasses of your application calling it are concerned. Its protected `$container`
+  property is removed: a subclass reading `$this->container` must inject the services it needs itself;
+- `TaskRegistry` only takes the service locator (the fallback container argument is removed), and `ProcessHelpCommand`
+  only a `TaskRegistryInterface` (no more `ContainerInterface`, its `$container` property is removed);
+- `PublicTaskDeprecationCompilerPass` (internal) is removed.
+
+### Validation of the process configurations
+
+The configuration errors deprecated during v5 are rejected. Before upgrading, fix the deprecations of the 5.x logs or
+of `cache:clear` (they name the process and the task):
+
+- the `errors` key of the task configurations is removed (deprecated since 5.4): `cache:clear` fails with
+  `Unrecognized option "errors"`, rename it to `error_outputs`. `TaskConfiguration::getErrors()` (use
+  `getErrorOutputs()`) and the unused `TaskConfiguration::$logErrors` property are removed;
+- an `error_strategy` other than `skip` or `stop` fails the container compilation (`The error strategy "skp" of the task
+  "<task>" of the process "<process>" is unknown...`), instead of the process when the task failed; a value given by an
+  environment variable is still checked when the task fails;
+- an unknown task in the `outputs` / `error_outputs` of a task or in the `entry_point` / `end_point` of a process fails
+  the container compilation (`InvalidProcessConfigurationException`, `Unknown task '<task>' in the 'outputs' of the
+  task '<task>' (from process: <process>)`), instead of the process when it was executed;
+- a task listed several times in the `outputs` or the `error_outputs` of a task throws an
+  `InvalidProcessConfigurationException` when the process is resolved (it was executed once per occurrence): list it
+  once;
+- a shared service used by several tasks of the same process fails the container compilation (as in 5.5): declare it
+  `shared: false`;
+- the protected `ProcessConfigurationRegistry::checkTaskReferences()` no longer takes the `$errorOutputsKeys` argument.
+
+### Dashes in the codes
+
+The former names of the codes with a dash, with underscores instead of dashes, are no longer found (deprecated since
+5.7 and 5.10): use the codes as written in the configuration.
+
+- processes: `cleverage:process:execute demo.x_y`, a `process_executor` / `process_launcher` task, a schedule or a
+  launch of the UI process bundle using `demo.x_y` fails with the missing process exception: use `demo.x-y`;
+- tasks: a reference to `first_task` in an `entry_point`, `end_point`, `outputs` or `error_outputs` fails the container
+  compilation (unknown task reference): use `first-task`;
+- generic transformers: `to_upper` is no longer found for the generic transformer `to-upper`
+  (`MissingTransformerException`). In a generic transformer, a transformer code written with a dash is no longer
+  replaced by its former name with underscores (`array-first` is not found, write `array_first`), and a contextual
+  option with a dash is no longer given (`UndefinedOptionsException`) nor replaced (`{{ the_prefix }}` stays as is) by
+  its former name: write `the-prefix` and `{{ the-prefix }}`;
+- the second argument of the `TransformerRegistry` constructor (former names, internal) and the internal
+  `DeprecatedCodeAliases` class are removed.
+
+### Removed classes, methods and options
+
+- `ProcessState::getReturnCode()` / `setReturnCode()` and the `$returnCode` property are removed (deprecated since
+  5.10, used nowhere: the exit code of the command does not depend on them);
+- the `cleverage_process.event_listener.data_queue` service and `DataQueueEventListener` are removed (deprecated since
+  5.4, they kept a copy of the state of every `cleverage_process.data_queue` event in memory): write your own listener
+  of the event dispatched by the `event_dispatcher` task (see its reference page);
+- `CheckSerializerCompilerPass` is removed (deprecated since 5.4, no longer registered by the bundle);
+- `CommandRunnerTask`, `ProcessLauncherTask` and `SubprocessInstance` only accept the paths as strings (deprecated
+  since 5.4): the project directory for `CommandRunnerTask`, the path of the console (and the environment) for
+  `ProcessLauncherTask` and `SubprocessInstance`, no longer a `KernelInterface`. The deprecated `$kernel` property of
+  `CommandRunnerTask` and `ProcessLauncherTask`, and `SubprocessInstance::$logDir`, are removed. Only the definitions or subclasses of your application are concerned;
+- the `process_options` option of the `process_launcher` task is removed (deprecated, a non-empty value already threw):
+  remove it from your process configurations, an `UndefinedOptionsException` is thrown otherwise.
+
+### Behaviours announced by the deprecations
+
+- an exception thrown by the `initialize()` method of a task (e.g. options that cannot be resolved) makes the process
+  fail before any task is executed, with a `ProcessFailedException` whose previous exception is the one thrown (it was
+  logged, deprecated since 5.1, and the process only failed when the task was first executed, or ended normally when it
+  was never reached): fix the configuration of the task;
+- the `event_dispatcher` task with an `event_name` no longer dispatches its event under the
+  `CleverAge\ProcessBundle\Event\EventDispatcherTaskEvent` class name too (deprecated since 5.1): its listeners must
+  listen to the `event_name`;
+- in the `mapping` transformer, a target property of an array destination that is neither a simple property name nor
+  an index notation (e.g. `address.city`, `address[city]`) throws an `UnexpectedValueException` (it was set as a
+  literal key, deprecated since 5.2): write `[address.city]` to keep the literal key, or `[address][city]` for a nested
+  array;
+- the `additional_parameters` option of the `callback` transformer is removed (deprecated since 2.0.4): rename it
+  `right_parameters`, an `UndefinedOptionsException` is thrown otherwise;
+- a negative `flush_every` option of the `counter` task is rejected with an `InvalidOptionsException` (it worked as
+  its absolute value, deprecated since 5.10): use a positive integer;
+- executing a process while it is already running, by itself or through its sub-processes (`A → B → A` with the
+  `process_executor` task), throws a `RecursiveProcessExecutionException` (`Executing the process "A" while it is
+  already running (A -> B -> A) is not allowed...`), before any event is dispatched for the rejected execution (it
+  reset the states of the running process, deprecated since 5.6). In a `process_executor` task, its `error_strategy`
+  applies: with `stop` (default), the parent processes fail. Iterate with an iterable task instead of recursing, or use
+  the `process_launcher` task, which runs the process in a separate PHP process (not detected: bound the recursion
+  yourself).
+
+### Final classes
+
+The classes marked `@final since 5.4` are `final`: the engine (`ProcessManager`, `ProcessConfigurationRegistry`,
+`TransformerRegistry`, `ContextualOptionResolver`), the models (`ProcessState`, `ProcessHistory`, the configurations,
+the events), `SubprocessInstance`, the files of `Filesystem` (`SplFile`, `CsvFile`, `JsonStreamFile`, `XmlFile`),
+`ConstraintLoader`, `CleverAgeProcessBundle` and the concrete tasks and transformers. A class extending one of them
+fails with `Class ... cannot extend final class ...`, and PHPUnit can no longer create a mock or a stub of them:
+
+- write your own task (extending `AbstractConfigurableTask`) or transformer, and inject the services of the bundle it
+  needs, or decorate a service of the bundle;
+- type your services and your test doubles on the interfaces (`ProcessManagerInterface`,
+  `ProcessConfigurationRegistryInterface`, `TransformerRegistryInterface`, `TaskRegistryInterface`); the services of
+  the bundle are typed on them, so a decorator implementing the interface is injected everywhere;
+- build a real `ProcessState` in your tests instead of a double:
+  `new ProcessState($processConfiguration, new ProcessHistory($processConfiguration))`;
+- autowire the services by their interface, not by their class: the aliases on the classes (`ProcessManager`,
+  `ProcessConfigurationRegistry`, `TransformerRegistry`, `TaskRegistry`) still exist, but once the service is decorated
+  they give the decorator, which fails a parameter typed on the class with a `TypeError`;
+- `ContextualOptionResolver` has no interface: it cannot be decorated (the process manager, `ProcessState` and the
+  `generic` transformers are typed on it).
+
+`ProcessManagerInterface` declares `getProcessHistory()` and `getTaskConfiguration()` (read by the Monolog processors),
+and `ProcessConfigurationRegistryInterface` declares `getProcessCodes()` (the codes, without resolving the
+configurations). Both interfaces extend `Symfony\Contracts\Service\ResetInterface`: the `kernel.reset` tag of the
+service moves to its decorator, so `reset()` is called on the decorator (e.g. between two messages of a worker).
+Implement these methods in your own implementations; a decorator delegates them to the decorated service, `reset()`
+included, otherwise the locks and the states of the processes are kept from one message to the next:
+
+```php
+public function reset(): void
+{
+    $this->inner->reset();
+}
+```
+
+Other signatures:
+
+- `PregFilterTransformer::transform()` returns `?string` (instead of `array|string|null`, the subject is always a
+  string);
+- the `$transformerRegistry` property of `TransformerTrait` is a `?TransformerRegistryInterface` (instead of
+  `?TransformerRegistry`): a class using the trait and redeclaring the property must use the new type;
+- `SplFile::readLine()` no longer has the unused `$length` parameter: remove the argument (a positional one is
+  ignored, a named one fails with `Unknown named parameter $length`).
+
 ## v5.10
 
 ### Stop strategy and error branch ending on a stop

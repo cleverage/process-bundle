@@ -14,20 +14,20 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Transformer\Array;
 
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Return the nth element of an array.
- *
- * @final since 5.4
  */
-class ArrayElementTransformer implements ConfigurableTransformerInterface
+final class ArrayElementTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options
      */
     public function transform(mixed $value, array $options = []): mixed
     {
+        $value = InputPolicy::toArray($value, 'array_element');
         $index = $options['index'];
         // null when the index is outside the array, at either end: no "Undefined array key" warning after the end, and
         // not the first element (as array_slice() would give) before the start
@@ -36,11 +36,6 @@ class ArrayElementTransformer implements ConfigurableTransformerInterface
         }
 
         return array_values(\array_slice($value, $index, 1))[0];
-    }
-
-    public function getCode(): string
-    {
-        return 'array_element';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

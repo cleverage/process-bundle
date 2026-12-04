@@ -100,9 +100,9 @@ class ProcessManagerFinalizationTest extends TestCase
             }
         });
         // Runs the given sub-process, as the process_executor task
-        $this->container->set('test.sub_process', new class($this) implements TaskInterface {
+        $this->container->set('test.sub_process', new readonly class($this) implements TaskInterface {
             public function __construct(
-                private readonly ProcessManagerFinalizationTest $test,
+                private ProcessManagerFinalizationTest $test,
             ) {
             }
 
@@ -166,18 +166,16 @@ class ProcessManagerFinalizationTest extends TestCase
 
     public function testATaskWhoseInitializationHasFailedIsNotFinalizedWhenTheProcessFails(): void
     {
-        set_error_handler(static fn (): bool => true, \E_USER_DEPRECATED);
-        try {
-            $error = $this->executeFailing([
-                'first' => $this->createTaskConfiguration('@test.finalizable_first', ['bad_init']),
-                'bad_init' => $this->createTaskConfiguration('@test.finalizable_bad_init'),
-            ]);
-        } finally {
-            restore_error_handler();
-        }
+        $error = $this->executeFailing([
+            'first' => $this->createTaskConfiguration('@test.finalizable_first', ['bad_init', 'second']),
+            'bad_init' => $this->createTaskConfiguration('@test.finalizable_bad_init'),
+            // Not initialized: the process fails before
+            'second' => $this->createTaskConfiguration('@test.finalizable_second'),
+        ]);
 
         self::assertInstanceOf(ProcessFailedException::class, $error);
         self::assertSame('Invalid configuration', $error->getPrevious()?->getMessage());
+        // Initialized before the failure, never executed
         self::assertSame(['first (first)'], $this->finalized);
     }
 
@@ -334,13 +332,13 @@ class ProcessManagerFinalizationTest extends TestCase
         bool $failInitialization = false,
         bool $failExecution = false,
     ): TaskInterface {
-        return new class($this, $code, $failFinalization, $failInitialization, $failExecution) implements InitializableTaskInterface, FinalizableTaskInterface {
+        return new readonly class($this, $code, $failFinalization, $failInitialization, $failExecution) implements InitializableTaskInterface, FinalizableTaskInterface {
             public function __construct(
-                private readonly ProcessManagerFinalizationTest $test,
-                private readonly string $code,
-                private readonly bool $failFinalization,
-                private readonly bool $failInitialization,
-                private readonly bool $failExecution,
+                private ProcessManagerFinalizationTest $test,
+                private string $code,
+                private bool $failFinalization,
+                private bool $failInitialization,
+                private bool $failExecution,
             ) {
             }
 
@@ -439,7 +437,6 @@ class ProcessManagerFinalizationTest extends TestCase
         };
 
         $this->processManager = new ProcessManager(
-            $this->container,
             new ProcessLogger($processLogger),
             new TaskLogger($taskLogger),
             new ProcessConfigurationRegistry($configurations, 'stop'),
@@ -481,7 +478,6 @@ class ProcessManagerFinalizationTest extends TestCase
             'description' => '',
             'help' => '',
             'outputs' => $outputs,
-            'errors' => [],
             'error_outputs' => $errorOutputs,
             'error_strategy' => $errorStrategy,
             'log_level' => null,

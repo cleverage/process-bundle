@@ -22,10 +22,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /**
  * Call the Symfony event dispatcher
  * If defined as passive (which is the default), it automatically set the output from the input.
- *
- * @final since 5.4
  */
-class EventDispatcherTask extends AbstractConfigurableTask
+final class EventDispatcherTask extends AbstractConfigurableTask
 {
     public function __construct(
         protected EventDispatcherInterface $eventDispatcher,
@@ -42,22 +40,6 @@ class EventDispatcherTask extends AbstractConfigurableTask
         $event = new EventDispatcherTaskEvent($state);
 
         $this->eventDispatcher->dispatch($event, $options['event_name']);
-
-        // @deprecated BC layer since 5.1, remove me in v6.0: from v4.0 to v5.0, the event was only dispatched under its
-        // class name, even when event_name was set
-        if (null !== $options['event_name']
-            && EventDispatcherTaskEvent::class !== $options['event_name']
-            && $this->eventDispatcher->hasListeners(EventDispatcherTaskEvent::class)
-        ) {
-            trigger_deprecation(
-                'cleverage/process-bundle',
-                '5.1',
-                'Listening to "%s" for an EventDispatcherTask with the "event_name" option set is deprecated and will not work anymore in v6.0, listen to "%s" instead.',
-                EventDispatcherTaskEvent::class,
-                $options['event_name'],
-            );
-            $this->eventDispatcher->dispatch($event);
-        }
     }
 
     protected function configureOptions(OptionsResolver $resolver): void

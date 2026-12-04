@@ -18,24 +18,21 @@ use CleverAge\ProcessBundle\Model\ProcessState;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * @final since 5.4
- */
-class FileWriterTask extends AbstractConfigurableTask
+final class FileWriterTask extends AbstractConfigurableTask
 {
     public function execute(ProcessState $state): void
     {
         $options = $this->getOptions($state);
 
         $fs = new Filesystem();
-        $fs->dumpFile($options['filename'], $state->getInput());
+        $fs->dumpFile($options['file_path'], $state->getInput());
 
-        $state->setOutput($options['filename']);
+        $state->setOutput($options['file_path']);
     }
 
     protected function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setRequired(['filename']);
-        $resolver->setAllowedTypes('filename', ['string']);
+        $resolver->setRequired(['file_path']);
+        $resolver->setAllowedTypes('file_path', ['string']);
     }
 }

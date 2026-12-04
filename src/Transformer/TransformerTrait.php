@@ -16,14 +16,14 @@ namespace CleverAge\ProcessBundle\Transformer;
 use CleverAge\ProcessBundle\Exception\InvalidArgumentException;
 use CleverAge\ProcessBundle\Exception\LogicException;
 use CleverAge\ProcessBundle\Exception\TransformerException;
-use CleverAge\ProcessBundle\Registry\TransformerRegistry;
+use CleverAge\ProcessBundle\Registry\TransformerRegistryInterface;
 use Closure;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 trait TransformerTrait
 {
-    protected ?TransformerRegistry $transformerRegistry = null;
+    protected ?TransformerRegistryInterface $transformerRegistry = null;
 
     /**
      * Transform the list of transformer codes + options into a list of Closure (better performances).
@@ -168,9 +168,9 @@ trait TransformerTrait
         throw new InvalidArgumentException("Transformer at position {$position} is invalid : found {$type}, expected a transformer code or a single \"code: options\" map");
     }
 
-    private function getTransformerRegistry(): TransformerRegistry
+    private function getTransformerRegistry(): TransformerRegistryInterface
     {
-        if (!$this->transformerRegistry instanceof TransformerRegistry) {
+        if (!$this->transformerRegistry instanceof TransformerRegistryInterface) {
             throw new LogicException('No transformer registry defined');
         }
 

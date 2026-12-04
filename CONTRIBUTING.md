@@ -42,11 +42,10 @@ make tests
 
 ## PHP version
 
-The bundle supports PHP 8.2 and later: do not use a syntax introduced by a later version (typed class constants,
-property hooks, pipe operator...). The functions of PHP 8.3 to 8.5 (`json_validate()`, `array_find()`, `array_any()`,
-`mb_trim()`, `array_first()`...) can be used: they are provided by the required `symfony/polyfill-php83`,
-`symfony/polyfill-php84` and `symfony/polyfill-php85` packages on the older versions. Rector (`make quality`) is
-configured accordingly.
+The bundle supports PHP 8.3 and later: do not use a syntax introduced by a later version (property hooks, asymmetric
+visibility, pipe operator...). The functions of PHP 8.4, 8.5 and 8.6 (`array_find()`, `array_any()`, `mb_trim()`,
+`array_first()`, `clamp()`...) can be used: they are provided by the required `symfony/polyfill-php84`,
+`symfony/polyfill-php85` and `symfony/polyfill-php86` packages on the older versions. Rector (`make quality`) is configured accordingly.
 
 ## Deprecations notices
 

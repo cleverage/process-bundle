@@ -38,9 +38,6 @@ class EventDispatcherTaskTest extends TestCase
     /** @var list<string> */
     private array $calledListeners = [];
 
-    /** @var list<string> */
-    private array $deprecations = [];
-
     public function testEventIsDispatchedUnderEventName(): void
     {
         $dispatcher = $this->createDispatcher(['myapp.myevent']);
@@ -48,7 +45,6 @@ class EventDispatcherTaskTest extends TestCase
         $this->execute($dispatcher, ['event_name' => 'myapp.myevent']);
 
         self::assertSame(['myapp.myevent'], $this->calledListeners);
-        self::assertSame([], $this->deprecations);
     }
 
     public function testEventIsDispatchedUnderClassNameWithoutEventName(): void
@@ -58,7 +54,6 @@ class EventDispatcherTaskTest extends TestCase
         $this->execute($dispatcher, []);
 
         self::assertSame([EventDispatcherTaskEvent::class], $this->calledListeners);
-        self::assertSame([], $this->deprecations);
     }
 
     public function testEventIsDispatchedOnceWhenEventNameIsTheClassName(): void
@@ -68,20 +63,18 @@ class EventDispatcherTaskTest extends TestCase
         $this->execute($dispatcher, ['event_name' => EventDispatcherTaskEvent::class]);
 
         self::assertSame([EventDispatcherTaskEvent::class], $this->calledListeners);
-        self::assertSame([], $this->deprecations);
     }
 
-    public function testClassNameListenersAreStillCalledWithDeprecation(): void
+    /**
+     * From v4.0 to v5.x, the event was also dispatched under its class name when "event_name" was set.
+     */
+    public function testClassNameListenersAreNotCalledWithAnEventName(): void
     {
         $dispatcher = $this->createDispatcher(['myapp.myevent', EventDispatcherTaskEvent::class]);
 
         $this->execute($dispatcher, ['event_name' => 'myapp.myevent']);
 
-        self::assertSame(['myapp.myevent', EventDispatcherTaskEvent::class], $this->calledListeners);
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.1: Listening to "'.EventDispatcherTaskEvent::class.'" for an EventDispatcherTask with the "event_name" option set is deprecated and will not work anymore in v6.0, listen to "myapp.myevent" instead.'],
-            $this->deprecations
-        );
+        self::assertSame(['myapp.myevent'], $this->calledListeners);
     }
 
     public function testPassiveTaskOutputsInput(): void
@@ -124,18 +117,9 @@ class EventDispatcherTaskTest extends TestCase
         $state->setTaskConfiguration(new TaskConfiguration('dispatch', EventDispatcherTask::class, $options));
         $state->setInput($input);
 
-        set_error_handler(function (int $errno, string $errstr): bool {
-            $this->deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $task = new EventDispatcherTask($dispatcher);
-            $task->initialize($state);
-            $task->execute($state);
-        } finally {
-            restore_error_handler();
-        }
+        $task = new EventDispatcherTask($dispatcher);
+        $task->initialize($state);
+        $task->execute($state);
 
         return $state;
     }

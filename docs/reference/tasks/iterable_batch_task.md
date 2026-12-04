@@ -3,8 +3,8 @@ IterableBatchTask
 
 Buffers inputs and, every `batch_count` inputs, iterates over the buffer to output its elements one by one. Remaining
 elements are output (one by one as well) when the task is flushed, at the end of the upstream iteration. It is mainly
-an example task: it is not really useful as is, but its `processInput()` method can be overridden to customize how
-each input is transformed before being buffered.
+an example task, not really useful as is. The class is `final`: to transform each input before it is buffered, put a
+`transformer` task before it, or write your own task (extending `AbstractConfigurableTask`).
 
 Task reference
 --------------

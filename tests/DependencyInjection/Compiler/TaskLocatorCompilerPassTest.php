@@ -13,12 +13,10 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection\Compiler;
 
-use CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases;
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
+use CleverAge\ProcessBundle\CleverAgeProcessBundle;
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\TaskLocatorCompilerPass;
-use CleverAge\ProcessBundle\DependencyInjection\Configuration;
 use CleverAge\ProcessBundle\Task\DummyTask;
-use CleverAge\ProcessBundle\Tests\IgnoreDeprecationsTrait;
+use CleverAge\ProcessBundle\Tests\DependencyInjection\ExtensionLoader;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -30,32 +28,26 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 #[CoversClass(TaskLocatorCompilerPass::class)]
-#[UsesClass(CleverAgeProcessExtension::class)]
-#[UsesClass(Configuration::class)]
-#[UsesClass(DeprecatedCodeAliases::class)]
+#[UsesClass(CleverAgeProcessBundle::class)]
 #[UsesClass(\CleverAge\ProcessBundle\Configuration\DidYouMean::class)]
 class TaskLocatorCompilerPassTest extends TestCase
 {
-    use IgnoreDeprecationsTrait;
-
     public function testLocatorContainsTheServicesReferencedByTheProcesses(): void
     {
         $container = new ContainerBuilder();
-        // Deprecated "service" option
-        self::ignoreDeprecations(static fn () => (new CleverAgeProcessExtension())->load([[
+        ExtensionLoader::load([[
             'configurations' => [
                 'test.first' => ['tasks' => [
-                    'dummy' => ['service' => '@'.DummyTask::class],
-                    'private' => ['service' => 'app.private_task'],
+                    'dummy' => ['task' => 'dummy'],
+                    'private' => ['task' => 'app_private'],
                 ]],
                 'test.second' => ['tasks' => [
-                    'dummy_again' => ['service' => DummyTask::class],
-                    'unknown' => ['service' => '@app.unknown'],
+                    'dummy_again' => ['task' => 'dummy'],
                 ]],
             ],
-        ]], $container));
+        ]], $container);
         // Private services can be fetched from the locator
-        $container->setDefinition('app.private_task', (new Definition(DummyTask::class))->setPublic(false));
+        $container->setDefinition('app.private_task', (new Definition(DummyTask::class))->setPublic(false)->addTag('cleverage.task', ['code' => 'app_private']));
 
         (new TaskLocatorCompilerPass())->process($container);
 
@@ -65,7 +57,6 @@ class TaskLocatorCompilerPassTest extends TestCase
         self::assertSame(ServiceLocator::class, $locator->getClass());
         $services = $locator->getArgument(0);
         self::assertIsArray($services);
-        // Unknown services are left out: they keep failing at runtime
         self::assertSame([DummyTask::class, 'app.private_task'], array_keys($services));
         foreach ($services as $id => $service) {
             self::assertInstanceOf(ServiceClosureArgument::class, $service);
@@ -76,7 +67,7 @@ class TaskLocatorCompilerPassTest extends TestCase
     public function testTaskCodesAreResolvedIntoServices(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([[
+        ExtensionLoader::load([[
             'configurations' => [
                 'test.codes' => ['tasks' => [
                     'bundle' => ['task' => 'dummy', 'options' => ['format' => '%%s']],
@@ -137,32 +128,15 @@ class TaskLocatorCompilerPassTest extends TestCase
         (new TaskLocatorCompilerPass())->process($container);
     }
 
-    public function testSharedServiceUsedBySeveralTasksOfAProcessIsDeprecated(): void
+    public function testSharedServiceUsedBySeveralTasksOfAProcessIsRejected(): void
     {
         $container = $this->createContainerWithTasks(['test.process' => ['first' => 'app_task', 'second' => 'app_task']]);
         $container->setDefinition('app.task', (new Definition(DummyTask::class))->addTag('cleverage.task', ['code' => 'app_task']));
 
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The service "app.task" is used by the tasks "first", "second" of the process "test.process", but it is shared: all these tasks would run with the same instance (and the options of one of them). Declare the service with "shared: false".');
 
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            (new TaskLocatorCompilerPass())->process($container);
-        } finally {
-            restore_error_handler();
-        }
-
-        self::assertSame([
-            'Since cleverage/process-bundle 5.6: The service "app.task" is used by the tasks "first", "second" of the process "test.process", but it is shared: all these tasks run with the same instance (and the options of one of them). Declare the service with "shared: false". Shared services used by several tasks of a process are deprecated, they will be rejected in v6.0.',
-        ], $deprecations);
-        // The service is still available to the tasks, as before 5.5
-        $locatorReference = $container->getDefinition('cleverage_process.registry.task')->getArgument(0);
-        self::assertInstanceOf(Reference::class, $locatorReference);
-        $services = $container->getDefinition((string) $locatorReference)->getArgument(0);
-        self::assertIsArray($services);
-        self::assertSame(['app.task'], array_keys($services));
+        (new TaskLocatorCompilerPass())->process($container);
     }
 
     public function testNonSharedServiceCanBeUsedBySeveralTasksOfAProcess(): void
@@ -200,7 +174,7 @@ class TaskLocatorCompilerPassTest extends TestCase
     private function createContainerWithTask(array $task): ContainerBuilder
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([['configurations' => ['test.process' => ['tasks' => ['my_task' => $task]]]]], $container);
+        ExtensionLoader::load([['configurations' => ['test.process' => ['tasks' => ['my_task' => $task]]]]], $container);
 
         return $this->clearTaskTags($container);
     }
@@ -215,7 +189,7 @@ class TaskLocatorCompilerPassTest extends TestCase
             $configurations[$processCode]['tasks'] = array_map(static fn (string $code): array => ['task' => $code], $taskCodes);
         }
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([['configurations' => $configurations]], $container);
+        ExtensionLoader::load([['configurations' => $configurations]], $container);
 
         return $this->clearTaskTags($container);
     }

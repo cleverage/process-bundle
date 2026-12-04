@@ -21,9 +21,13 @@ use CleverAge\ProcessBundle\Registry\TransformerRegistry;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\HttpKernel\Kernel;
-use Symfony\Component\Yaml\Yaml;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 /**
  * Application used by the integration tests: the bundle with FrameworkBundle, a process referencing every task of the
@@ -55,18 +59,18 @@ final class TestKernel extends Kernel
     }
 
     /**
-     * Codes of the tasks of the bundle (cleverage.task tags of config/services/task.yaml).
+     * Codes of the tasks of the bundle (cleverage.task tags of config/services/task.php).
      *
      * @return list<string>
      */
     public static function getTaskCodes(): array
     {
-        /** @var array{services: array<string, array{tags?: list<array{name?: string, code?: string}|string>}|string|null>} $config */
-        $config = Yaml::parseFile(\dirname(__DIR__, 2).'/config/services/task.yaml', Yaml::PARSE_CUSTOM_TAGS);
+        $container = new ContainerBuilder();
+        (new PhpFileLoader($container, new FileLocator(\dirname(__DIR__, 2).'/config/services')))->load('task.php');
         $codes = [];
-        foreach ($config['services'] as $service) {
-            foreach (\is_array($service) ? $service['tags'] ?? [] : [] as $tag) {
-                if (\is_array($tag) && 'cleverage.task' === ($tag['name'] ?? null) && isset($tag['code'])) {
+        foreach ($container->findTaggedServiceIds('cleverage.task') as $tags) {
+            foreach ($tags as $tag) {
+                if (\is_string($tag['code'] ?? null)) {
                     $codes[] = $tag['code'];
                 }
             }
@@ -84,11 +88,9 @@ final class TestKernel extends Kernel
             'handle_all_throwables' => true,
             'php_errors' => ['log' => true],
             'validation' => ['email_validation_mode' => 'html5'],
-        ]);
-        if (Kernel::VERSION_ID >= 70300) {
             // Not setting it is deprecated since Symfony 7.3: its default value changes in 8.0
-            $container->extension('framework', ['property_info' => ['with_constructor_extractor' => true]]);
-        }
+            'property_info' => ['with_constructor_extractor' => true],
+        ]);
 
         $tasks = [];
         foreach (self::getTaskCodes() as $code) {
@@ -110,7 +112,7 @@ final class TestKernel extends Kernel
                 ],
             ];
         }
-        $container->extension('clever_age_process', [
+        $container->extension('cleverage_process', [
             'configurations' => $flushableEndPoints + [
                 'test.every_task' => ['tasks' => $tasks],
                 'test.run' => [
@@ -125,6 +127,60 @@ final class TestKernel extends Kernel
                             'task' => 'transformer',
                             'options' => ['transformers' => ['sprintf' => ['format' => 'Hello %s']]],
                         ],
+                    ],
+                ],
+                // #105 - every item tagged by the branches it goes through (mode "all", default branch)
+                'test.router' => [
+                    'end_point' => 'collect',
+                    'tasks' => [
+                        'entry' => [
+                            'task' => 'constant_iterable_output',
+                            'options' => ['output' => [
+                                ['type' => 'product', 'total' => 10],
+                                ['type' => 'category', 'total' => 10],
+                                ['type' => 'product', 'total' => 2000],
+                            ]],
+                            'outputs' => ['route'],
+                        ],
+                        'route' => [
+                            'task' => 'router',
+                            'options' => [
+                                'mode' => 'all',
+                                'conditions' => [
+                                    'product' => ['match' => ['[type]' => 'product']],
+                                    'big' => ['expression' => 'data["total"] > 1000'],
+                                ],
+                                'default' => 'other',
+                            ],
+                            'branches' => ['product' => ['tag_product'], 'big' => ['tag_big'], 'other' => ['tag_other']],
+                        ],
+                        'tag_product' => ['task' => 'constant_output', 'options' => ['output' => 'product'], 'outputs' => ['collect']],
+                        'tag_big' => ['task' => 'constant_output', 'options' => ['output' => 'big'], 'outputs' => ['collect']],
+                        'tag_other' => ['task' => 'constant_output', 'options' => ['output' => 'other'], 'outputs' => ['collect']],
+                        'collect' => ['task' => 'aggregate_iterable'],
+                    ],
+                ],
+                // #105 - an error while checking a condition (missing key) goes to the error outputs, never to the default
+                // branch; an item of no branch without default branch goes to the error outputs too
+                'test.router_error' => [
+                    'end_point' => 'collect',
+                    'tasks' => [
+                        'entry' => [
+                            'task' => 'constant_iterable_output',
+                            'options' => ['output' => [['total' => 2000], ['type' => 'promo'], ['total' => 10]]],
+                            'outputs' => ['route'],
+                        ],
+                        'route' => [
+                            'task' => 'router',
+                            'options' => ['conditions' => ['big' => ['expression' => 'data["total"] > 1000']], 'default' => 'other'],
+                            'branches' => ['big' => ['tag_big'], 'other' => ['tag_other']],
+                            'error_strategy' => 'skip',
+                            'error_outputs' => ['tag_error'],
+                        ],
+                        'tag_big' => ['task' => 'constant_output', 'options' => ['output' => 'big'], 'outputs' => ['collect']],
+                        'tag_other' => ['task' => 'constant_output', 'options' => ['output' => 'other'], 'outputs' => ['collect']],
+                        'tag_error' => ['task' => 'constant_output', 'options' => ['output' => 'error'], 'outputs' => ['collect']],
+                        'collect' => ['task' => 'aggregate_iterable'],
                     ],
                 ],
                 // branch_a skips the item 2, branch_b the item 4
@@ -183,6 +239,17 @@ final class TestKernel extends Kernel
         $services->alias('test.transformer_registry', TransformerRegistry::class)->public();
         $services->alias('test.process_configuration_registry', ProcessConfigurationRegistry::class)->public();
         $services->alias('test.process_manager', ProcessManager::class)->public();
+
+        // The services of the bundle decorated by the application (see DecorationTest)
+        if ('decorated' === $this->environment) {
+            foreach ([
+                'cleverage_process.manager.process' => DecoratingProcessManager::class,
+                'cleverage_process.registry.process_configuration' => DecoratingProcessConfigurationRegistry::class,
+                'cleverage_process.registry.transformer' => DecoratingTransformerRegistry::class,
+            ] as $id => $class) {
+                $services->set($class)->decorate($id)->args([service('.inner')])->public();
+            }
+        }
     }
 
     private function getRunDir(): string

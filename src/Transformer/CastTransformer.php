@@ -17,10 +17,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Cast a value to a different PHP type.
- *
- * @final since 5.4
  */
-class CastTransformer implements ConfigurableTransformerInterface
+final class CastTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options
@@ -30,11 +28,6 @@ class CastTransformer implements ConfigurableTransformerInterface
         settype($value, $options['type']);
 
         return $value;
-    }
-
-    public function getCode(): string
-    {
-        return 'cast';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

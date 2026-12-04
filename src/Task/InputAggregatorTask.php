@@ -26,10 +26,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * The inputs of an item are told apart by the executions of their common ancestors: when a branch skips an item, the
  * inputs already received for this item are dropped when the inputs of the next item arrive, instead of being joined
  * with them.
- *
- * @final since 5.4
  */
-class InputAggregatorTask extends AbstractConfigurableTask
+final class InputAggregatorTask extends AbstractConfigurableTask
 {
     /**
      * @var array<string, mixed>

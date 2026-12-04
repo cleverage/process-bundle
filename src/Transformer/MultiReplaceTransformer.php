@@ -22,19 +22,21 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * ##### Options
  *
  * * `replace_mapping` (`array`, _required_): a list of _pattern_ => _replacement_ to apply on input strings
- *
- * @final since 5.4
  */
-class MultiReplaceTransformer implements ConfigurableTransformerInterface
+final class MultiReplaceTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options
      */
-    public function transform(mixed $value, array $options = []): mixed
+    public function transform(mixed $value, array $options = []): ?string
     {
+        if (null === $value) {
+            return null;
+        }
+        $value = InputPolicy::toString($value, 'multi_replace');
         foreach ($options['replace_mapping'] as $pattern => $replacement) {
             // A numeric key of the mapping is an int
-            $value = str_replace((string) $pattern, (string) $replacement, (string) $value);
+            $value = str_replace((string) $pattern, (string) $replacement, $value);
         }
 
         return $value;
@@ -56,10 +58,5 @@ class MultiReplaceTransformer implements ConfigurableTransformerInterface
                 return true;
             }
         );
-    }
-
-    public function getCode(): string
-    {
-        return 'multi_replace';
     }
 }

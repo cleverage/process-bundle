@@ -21,13 +21,13 @@ use CleverAge\ProcessBundle\Model\AbstractConfigurableTask;
 use CleverAge\ProcessBundle\Model\ProcessHistory;
 use CleverAge\ProcessBundle\Model\ProcessState;
 use CleverAge\ProcessBundle\Model\SubprocessInstance;
-use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
+use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistryInterface;
 use CleverAge\ProcessBundle\Task\Process\ProcessLauncherTask;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
-use Symfony\Component\HttpKernel\KernelInterface;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(ProcessLauncherTask::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(ProcessLauncherTask::class, 'configureOptions')]
@@ -49,18 +49,14 @@ class ProcessLauncherTaskTest extends TestCase
         $this->createTask()->initialize($this->createState(['process' => 'child']));
     }
 
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
-    public function testEmptyProcessOptionsAreAccepted(): void
+    /**
+     * The "process_options" option, deprecated (a non-empty value threw), is removed.
+     */
+    public function testProcessOptionsIsUndefined(): void
     {
-        $this->createTask()->initialize($this->createState(['process' => 'child', 'process_options' => []]));
-    }
+        $state = $this->createState(['process' => 'child', 'process_options' => []]);
 
-    public function testNonEmptyProcessOptionsThrow(): void
-    {
-        $state = $this->createState(['process' => 'child', 'process_options' => ['foo' => 'bar']]);
-
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Deprecated option');
+        $this->expectException(UndefinedOptionsException::class);
         $this->createTask()->initialize($state);
     }
 
@@ -70,28 +66,6 @@ class ProcessLauncherTaskTest extends TestCase
 
         $this->expectException(InvalidConfigurationException::class);
         $this->createTask()->initialize($state);
-    }
-
-    public function testPassingTheKernelIsDeprecated(): void
-    {
-        $kernel = $this->createStub(KernelInterface::class);
-        $kernel->method('getProjectDir')->willReturn('/app');
-        $kernel->method('getEnvironment')->willReturn('prod');
-        $task = null;
-
-        $deprecations = $this->collectDeprecations(function () use ($kernel, &$task): void {
-            $task = new ProcessLauncherTask(new NullLogger(), $this->createRegistry(), $kernel);
-        });
-
-        $this->assertSame(
-            ['Since cleverage/process-bundle 5.4: Passing a "Symfony\Component\HttpKernel\KernelInterface" to "CleverAge\ProcessBundle\Task\Process\ProcessLauncherTask::__construct()" is deprecated, pass the path of the console and the environment instead. The argument will only accept a string in v6.0.'],
-            $deprecations
-        );
-        $this->assertInstanceOf(ProcessLauncherTask::class, $task);
-        $this->assertSame(['/app/bin/console', 'prod'], [
-            (new \ReflectionProperty($task, 'consolePath'))->getValue($task),
-            (new \ReflectionProperty($task, 'environment'))->getValue($task),
-        ]);
     }
 
     public function testJsonBufferingOutputsThePathOfTheWrittenBuffer(): void
@@ -356,36 +330,14 @@ class ProcessLauncherTaskTest extends TestCase
         return new ProcessLauncherTask(new NullLogger(), $this->createRegistry(), '/app/bin/console', 'test');
     }
 
-    private function createRegistry(): ProcessConfigurationRegistry
+    private function createRegistry(): ProcessConfigurationRegistryInterface
     {
-        $registry = $this->createStub(ProcessConfigurationRegistry::class);
+        $registry = $this->createStub(ProcessConfigurationRegistryInterface::class);
         $registry->method('hasProcessConfiguration')->willReturnCallback(
             static fn (string $processCode): bool => 'child' === $processCode
         );
 
         return $registry;
-    }
-
-    /**
-     * @param callable(): mixed $callback
-     *
-     * @return list<string>
-     */
-    private function collectDeprecations(callable $callback): array
-    {
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $callback();
-        } finally {
-            restore_error_handler();
-        }
-
-        return $deprecations;
     }
 
     /**

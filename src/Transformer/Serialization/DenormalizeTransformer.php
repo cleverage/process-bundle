@@ -19,10 +19,8 @@ use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
 /**
  * Denormalize the given value based on options.
- *
- * @final since 5.4
  */
-class DenormalizeTransformer implements ConfigurableTransformerInterface
+final class DenormalizeTransformer implements ConfigurableTransformerInterface
 {
     public function __construct(
         protected DenormalizerInterface $denormalizer,
@@ -47,13 +45,5 @@ class DenormalizeTransformer implements ConfigurableTransformerInterface
     public function transform(mixed $value, array $options = []): mixed
     {
         return $this->denormalizer->denormalize($value, $options['class'], $options['format'], $options['context']);
-    }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'denormalize';
     }
 }

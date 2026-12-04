@@ -26,9 +26,9 @@ Underlying class is [SplFileObject](https://www.php.net/manual/en/class.splfileo
 Options
 -------
 
-| Code       | Type     | Required | Default | Description                                                                                                      |
-|------------|----------|:--------:|---------|------------------------------------------------------------------------------------------------------------------|
-| `filename` | `string` |  **X**   |         | Path of the file to read. An `UnexpectedValueException` is thrown if the file does not exist or is not readable |
+| Code        | Type     | Required | Default | Description                                                                                                      |
+|-------------|----------|:--------:|---------|------------------------------------------------------------------------------------------------------------------|
+| `file_path` | `string` |  **X**   |         | Path of the file to read. An `UnexpectedValueException` is thrown if the file does not exist or is not readable |
 
 Examples
 --------
@@ -40,7 +40,7 @@ Examples
 entry:
   task: line_reader
   options:
-    filename: '%kernel.project_dir%/var/data/sample.txt'
+    file_path: '%kernel.project_dir%/var/data/sample.txt'
   outputs: [trim]
 trim:
   task: transformer

@@ -13,16 +13,15 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Transformer\String;
 
+use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Use sprintf() function to format string.
- *
- * @final since 5.4
  */
-class SprintfTransformer implements ConfigurableTransformerInterface
+final class SprintfTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options
@@ -32,13 +31,14 @@ class SprintfTransformer implements ConfigurableTransformerInterface
         if (!\is_array($value)) {
             $value = [$value];
         }
+        foreach ($value as $argument) {
+            // An array was formatted as "Array", an object without __toString() threw an Error
+            if (null !== $argument && !\is_scalar($argument) && !$argument instanceof \Stringable) {
+                throw new UnexpectedValueException(\sprintf('The sprintf transformer expects strings, %s given.', get_debug_type($argument)));
+            }
+        }
 
         return vsprintf($options['format'], $value);
-    }
-
-    public function getCode(): string
-    {
-        return 'sprintf';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

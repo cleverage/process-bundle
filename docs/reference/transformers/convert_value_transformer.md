@@ -14,8 +14,9 @@ Accepted inputs
 
 * `string` or `int`: used as a key of `map`
 * `null`: always returns `null`, without lookup
-* other scalars or objects: only if `auto_cast` is `true` (cast to string), otherwise an `UnexpectedValueException` is
-  thrown. Arrays are always rejected.
+* another scalar or a `\Stringable`: only if `auto_cast` is `true` (cast to string), otherwise an
+  `UnexpectedValueException` is thrown
+* an array or another object (a `\BackedEnum` included): always an `UnexpectedValueException`
 
 Possible outputs
 ----------------

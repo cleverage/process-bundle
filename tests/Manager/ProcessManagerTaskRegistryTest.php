@@ -33,12 +33,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 /**
- * The tasks are fetched with the task registry; without it (deprecated), from the service container.
+ * The tasks are fetched with the task registry.
  */
 #[CoversClass(ProcessManager::class)]
 #[UsesClass(TaskRegistry::class)]
@@ -82,21 +81,8 @@ class ProcessManagerTaskRegistryTest extends TestCase
         self::assertSame([], $this->deprecations);
     }
 
-    public function testWithoutTaskRegistryTheTasksAreFetchedFromTheContainerWithADeprecation(): void
+    private function createProcessManager(TaskRegistryInterface $taskRegistry): ProcessManager
     {
-        $processManager = $this->collectDeprecations(fn (): ProcessManager => $this->createProcessManager(null));
-
-        self::assertSame('ok', $this->collectDeprecations(static fn (): mixed => $processManager->execute('test.process')));
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.4: Not passing a "'.TaskRegistry::class.'" to "'.ProcessManager::class.'::__construct()" is deprecated: the tasks are fetched from the service container. The argument will be required in v6.0.'],
-            $this->deprecations
-        );
-    }
-
-    private function createProcessManager(?TaskRegistryInterface $taskRegistry): ProcessManager
-    {
-        $container = new Container();
-        $container->set('app.constant', new ConstantOutputTask());
         $registry = new ProcessConfigurationRegistry(
             [
                 'test.process' => [
@@ -113,7 +99,6 @@ class ProcessManagerTaskRegistryTest extends TestCase
                             'description' => '',
                             'help' => '',
                             'outputs' => [],
-                            'errors' => [],
                             'error_outputs' => [],
                             'error_strategy' => null,
                             'log_level' => null,
@@ -125,7 +110,6 @@ class ProcessManagerTaskRegistryTest extends TestCase
         );
 
         return new ProcessManager(
-            $container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $registry,

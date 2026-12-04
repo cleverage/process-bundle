@@ -11,7 +11,7 @@ Each line of the log files looks like:
 ```
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.etl_report_aggregate:
             description: 'Aggregate API logs per service'

@@ -23,7 +23,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\CoversMethod(XpathEvaluatorTransformer::class, 'buildXpath')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(XpathEvaluatorTransformer::class, 'query')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(XpathEvaluatorTransformer::class, 'transform')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(XpathEvaluatorTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(XpathEvaluatorTransformer::class, 'configureOptions')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(XpathEvaluatorTransformer::class, 'configureQueryOptions')]
 class XpathEvaluatorTransformerTest extends TestCase
@@ -102,15 +101,6 @@ class XpathEvaluatorTransformerTest extends TestCase
         self::assertEquals('ok1', $result[0]->textContent);
         self::assertEquals('ok2', $result[1]->textContent);
         self::assertEquals('ok3', $result[2]->textContent);
-    }
-
-    public function testGetCodeReturnsCorrectCode(): void
-    {
-        $transformer = new XpathEvaluatorTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('xpath_evaluator', $code);
     }
 
     public function testInvalidQueryThrows(): void

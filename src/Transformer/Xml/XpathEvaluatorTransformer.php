@@ -22,10 +22,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Manipulate XML elements using xpath.
- *
- * @final since 5.4
  */
-class XpathEvaluatorTransformer implements ConfigurableTransformerInterface
+final class XpathEvaluatorTransformer implements ConfigurableTransformerInterface
 {
     public function configureOptions(OptionsResolver $resolver): void
     {
@@ -120,11 +118,6 @@ class XpathEvaluatorTransformer implements ConfigurableTransformerInterface
         }
 
         return $this->query($xpath, $query, $value, $options);
-    }
-
-    public function getCode(): string
-    {
-        return 'xpath_evaluator';
     }
 
     public function buildXpath(\DOMNode $node): \DOMXPath

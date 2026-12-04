@@ -22,10 +22,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Write an XML file.
- *
- * @final since 5.4
  */
-class XmlWriterTask extends AbstractConfigurableTask
+final class XmlWriterTask extends AbstractConfigurableTask
 {
     public function __construct(
         protected LoggerInterface $logger,

@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\Transformer;
 
-use CleverAge\ProcessBundle\Configuration\DeprecatedCodeAliases;
 use CleverAge\ProcessBundle\Context\ContextualOptionResolver;
+use CleverAge\ProcessBundle\Exception\MissingTransformerException;
 use CleverAge\ProcessBundle\Registry\TransformerRegistry;
 use CleverAge\ProcessBundle\Transformer\Array\ArrayFirstTransformer;
 use CleverAge\ProcessBundle\Transformer\CallbackTransformer;
@@ -23,6 +23,7 @@ use CleverAge\ProcessBundle\Transformer\TransformerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(GenericTransformer::class)]
@@ -30,7 +31,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 #[\PHPUnit\Framework\Attributes\UsesClass(TransformerRegistry::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(CallbackTransformer::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ArrayFirstTransformer::class)]
-#[\PHPUnit\Framework\Attributes\UsesClass(DeprecatedCodeAliases::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(MissingTransformerException::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Configuration\DidYouMean::class)]
 class GenericTransformerTest extends TestCase
 {
     public function testRequiredOptionMustBeProvided(): void
@@ -97,7 +99,7 @@ class GenericTransformerTest extends TestCase
 
     public function testGetCodeRequiresInitialization(): void
     {
-        $transformer = new GenericTransformer(new ContextualOptionResolver(), new TransformerRegistry());
+        $transformer = new GenericTransformer(new ContextualOptionResolver(), new TransformerRegistry(new ServiceLocator([])));
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('The generic transformer is not initialized');
@@ -107,23 +109,16 @@ class GenericTransformerTest extends TestCase
 
     /**
      * Before 5.9, the dashes of the transformer codes of a generic transformer were replaced by underscores: a code
-     * that is not registered with its dashes but is with underscores still works, with a deprecation.
+     * that is not registered with its dashes is not found, even if it is with underscores.
      */
-    public function testFormerNameOfATransformerCodeIsDeprecated(): void
+    public function testFormerNameOfATransformerCodeIsNotUsed(): void
     {
         $transformer = new GenericTransformer(new ContextualOptionResolver(), $this->createRegistry());
-        $deprecations = $this->collectDeprecations(static fn () => $transformer->initialize('first_upper', [
-            'transformers' => [
-                'array-first' => null,
-                'callback#upper-case' => ['callback' => 'strtoupper'],
-            ],
-        ]));
+        $transformer->initialize('first_upper', ['transformers' => ['array-first' => null]]);
 
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.10: The transformer "array-first" of the generic transformer "first_upper" is not registered, its former name "array_first", with underscores instead of dashes, is used: write "array_first". The dashes of the transformer codes of a generic transformer were replaced by underscores before 5.9, the former name will not be used in v6.0.'],
-            $deprecations
-        );
-        self::assertSame('ABC', $transformer->transform(['abc', 'def'], $this->resolveOptions($transformer, [])));
+        $this->expectException(MissingTransformerException::class);
+
+        $this->resolveOptions($transformer, []);
     }
 
     /**
@@ -135,11 +130,6 @@ class GenericTransformerTest extends TestCase
             public function transform(mixed $value, array $options = []): mixed
             {
                 return \is_array($value) ? end($value) : $value;
-            }
-
-            public function getCode(): string
-            {
-                return 'array-first';
             }
         };
         $registry = new TransformerRegistry(new ServiceLocator([
@@ -168,56 +158,33 @@ class GenericTransformerTest extends TestCase
     }
 
     /**
-     * Before 5.9, a contextual option with a dash was named with underscores: its former name, given as an option or
-     * in "{{ the_prefix }}", still works, with a deprecation.
+     * Before 5.9, a contextual option with a dash was named with underscores: its former name is neither an option nor
+     * replaced in "{{ the_prefix }}".
      */
-    public function testFormerNameOfAContextualOptionIsDeprecated(): void
+    public function testFormerNameOfAContextualOptionIsNotUsed(): void
     {
-        $deprecations = $this->collectDeprecations(function () use (&$transformer): void {
-            $transformer = $this->createPrefixTransformer(['the-prefix' => ['required' => true]], '{{ the_prefix }}');
-        });
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.10: Using the contextual option "the-prefix" of the generic transformer "prefix" as "{{ the_prefix }}", with underscores instead of dashes, is deprecated: write "{{ the-prefix }}". The dashes of the contextual option codes were replaced by underscores before 5.9, the former name will not be replaced in v6.0.'],
-            $deprecations
-        );
-        self::assertInstanceOf(GenericTransformer::class, $transformer);
+        $transformer = $this->createPrefixTransformer(['the-prefix' => ['default' => 'D-']], '{{ the_prefix }}');
+        self::assertSame('{{ the_prefix }}abc', $transformer->transform('abc', $this->resolveOptions($transformer, [])));
 
-        // Given by its code
-        self::assertSame([], $this->collectDeprecations(function () use ($transformer): void {
-            self::assertSame('P-abc', $transformer->transform('abc', $this->resolveOptions($transformer, ['the-prefix' => 'P-'])));
-        }));
+        $this->expectException(UndefinedOptionsException::class);
 
-        // Given by its former name
-        self::assertSame(
-            ['Since cleverage/process-bundle 5.10: Using the contextual option "the-prefix" of the generic transformer "prefix" by the name "the_prefix", with underscores instead of dashes, is deprecated: use "the-prefix". The dashes of the contextual option codes were replaced by underscores before 5.9, the former name will not be accepted in v6.0.'],
-            $this->collectDeprecations(function () use ($transformer): void {
-                self::assertSame('P-abc', $transformer->transform('abc', $this->resolveOptions($transformer, ['the_prefix' => 'P-'])));
-            })
-        );
-
-        // Required
-        $this->expectException(MissingOptionsException::class);
-        $this->expectExceptionMessage('The required option "the-prefix" is missing.');
-        $this->resolveOptions($transformer, []);
+        $this->resolveOptions($transformer, ['the_prefix' => 'P-']);
     }
 
     /**
-     * The default value of a contextual option with a dash, given by its former name, is used when it is not given.
+     * The default value of a contextual option with a dash is used when it is not given.
      */
-    public function testFormerNameOfAnOptionalContextualOption(): void
+    public function testOptionalContextualOptionWithADash(): void
     {
         $transformer = $this->createPrefixTransformer(['the-prefix' => ['default' => 'D-']], '{{ the-prefix }}');
         self::assertSame('D-abc', $transformer->transform('abc', $this->resolveOptions($transformer, [])));
-        $this->collectDeprecations(function () use ($transformer): void {
-            self::assertSame('P-abc', $transformer->transform('abc', $this->resolveOptions($transformer, ['the_prefix' => 'P-'])));
-        });
 
         $transformer = $this->createPrefixTransformer(['the-prefix' => ['required' => false]], '{{ the-prefix }}');
         self::assertSame('abc', $transformer->transform('abc', $this->resolveOptions($transformer, [])));
     }
 
     /**
-     * When both the code with a dash and its former name are contextual options, none is deprecated.
+     * A contextual option with a dash and another one with an underscore are distinct options.
      */
     public function testContextualOptionsWithADashAndAnUnderscore(): void
     {

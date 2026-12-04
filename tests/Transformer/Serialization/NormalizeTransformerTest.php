@@ -28,11 +28,6 @@ use Symfony\Component\Serializer\Serializer;
 #[\PHPUnit\Framework\Attributes\CoversClass(NormalizeTransformer::class)]
 class NormalizeTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('normalize', $this->createTransformer()->getCode());
-    }
-
     public function testObjectIsNormalizedWithDefaultOptions(): void
     {
         $transformer = $this->createTransformer();

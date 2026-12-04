@@ -26,18 +26,14 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 #[\PHPUnit\Framework\Attributes\CoversClass(UnsetTransformer::class)]
 #[\PHPUnit\Framework\Attributes\UsesTrait(ConditionTrait::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\Regex::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class UnsetTransformerTest extends TestCase
 {
-    private const INPUT = [
+    private const array INPUT = [
         'other' => 1,
         'to_unset' => 1,
         'to_test' => 2,
     ];
-
-    public function testGetCode(): void
-    {
-        self::assertSame('unset', $this->createTransformer()->getCode());
-    }
 
     public function testSimpleUnset(): void
     {
@@ -93,7 +89,7 @@ class UnsetTransformerTest extends TestCase
         $options = $this->resolveOptions($transformer, ['property' => 'to_unset']);
 
         $this->expectException(\UnexpectedValueException::class);
-        $this->expectExceptionMessage('Given value must be an array');
+        $this->expectExceptionMessage('The unset transformer expects an array, string given.');
 
         $transformer->transform('not an array', $options);
     }

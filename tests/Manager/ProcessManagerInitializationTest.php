@@ -28,15 +28,13 @@ use CleverAge\ProcessBundle\Model\ProcessState;
 use CleverAge\ProcessBundle\Model\TaskInterface;
 use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
 use CleverAge\ProcessBundle\Registry\TaskRegistry;
-use CleverAge\ProcessBundle\Task\StopTask;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 /**
- * An exception thrown by initialize() does not abort the process (deprecated since v5, the process will fail before
- * executing any task in v6.0).
+ * An exception thrown by initialize() makes the process fail before any task is executed.
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(ProcessManager::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessConfiguration::class)]
@@ -49,95 +47,78 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessHistory::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessState::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(ProcessConfigurationRegistry::class)]
-#[\PHPUnit\Framework\Attributes\UsesClass(StopTask::class)]
 class ProcessManagerInitializationTest extends TestCase
 {
     /** @var list<string> */
     private array $executedTasks = [];
 
+    /** @var list<string> */
+    private array $failedTasks = [];
+
+    /** @var list<ProcessEvent> */
+    private array $failedEvents = [];
+
     /** @var list<ProcessEvent> */
     private array $endedEvents = [];
 
-    /** @var list<string> */
-    private array $deprecations = [];
-
-    public function testInitializationFailureIsDeprecatedAndUpstreamTasksStillRun(): void
+    public function testInitializationFailureMakesTheProcessFailBeforeAnyTaskIsExecuted(): void
     {
-        $processManager = $this->createProcessManager(skipBeforeBadTask: false);
+        $processManager = $this->createProcessManager();
 
         $exception = null;
         try {
-            $this->execute($processManager);
+            $processManager->execute('test.process');
         } catch (\Throwable $exception) {
         }
 
-        self::assertInstanceOf(ProcessFailedException::class, $exception, 'The process should fail when reaching the badly initialized task');
-        self::assertStringContainsString('Invalid configuration', $exception->getMessage());
-        self::assertSame(['entry', 'bad'], $this->executedTasks);
-        self::assertSame([$this->getExpectedDeprecation()], $this->deprecations);
+        self::assertInstanceOf(ProcessFailedException::class, $exception);
+        self::assertSame('Invalid configuration', $exception->getPrevious()?->getMessage());
+        self::assertStringContainsString('test.process', $exception->getMessage());
+        self::assertStringContainsString('bad', $exception->getMessage());
+        self::assertSame([], $this->executedTasks, 'No task is executed, not even the ones before the failing task');
+        self::assertCount(1, $this->failedEvents);
+        self::assertSame($exception, $this->failedEvents[0]->getProcessError());
+        // The logs of the failure are attributed to the task whose initialization has failed
+        self::assertSame(['bad'], $this->failedTasks);
+        self::assertSame([], $this->endedEvents);
+        self::assertNull($processManager->getTaskConfiguration());
     }
 
-    public function testInitializationFailureOfAnUnreachedTaskIsDeprecated(): void
+    public function testTheProcessCanBeExecutedAgainAfterAnInitializationFailure(): void
     {
-        $processManager = $this->createProcessManager(skipBeforeBadTask: true);
+        $processManager = $this->createProcessManager();
 
-        $this->execute($processManager);
-
-        self::assertSame(['entry'], $this->executedTasks);
-        self::assertSame([$this->getExpectedDeprecation()], $this->deprecations);
-    }
-
-    public function testNoDeprecationWithoutInitializationFailure(): void
-    {
-        $processManager = $this->createProcessManager(skipBeforeBadTask: false, failInitialization: false);
-
-        $this->execute($processManager);
-
-        self::assertSame(['entry', 'bad'], $this->executedTasks);
-        self::assertSame([], $this->deprecations);
-    }
-
-    public function testStopTaskDoesNotTurnAFailedProcessIntoAStoppedOne(): void
-    {
-        $processManager = $this->createProcessManager(skipBeforeBadTask: false, withStopTask: true);
-
-        $this->execute($processManager);
-
-        self::assertSame(['entry'], $this->executedTasks, 'The stop signal still prevents the next tasks from running');
-        self::assertSame([$this->getExpectedDeprecation()], $this->deprecations);
-        self::assertCount(1, $this->endedEvents);
-        self::assertFalse($this->endedEvents[0]->isProcessStopped(), 'The failed process must not be flagged as stopped');
-    }
-
-    private function getExpectedDeprecation(): string
-    {
-        return 'Since cleverage/process-bundle 5.1: The initialization of the task "bad" of the process "test.process" has failed with message "Invalid configuration". Going on with the process after an initialization failure is deprecated: in v6.0, the process will fail before executing any task.';
-    }
-
-    private function execute(ProcessManager $processManager): void
-    {
-        set_error_handler(function (int $errno, string $errstr): bool {
-            $this->deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $processManager->execute('test.process');
-        } finally {
-            restore_error_handler();
+        for ($i = 0; $i < 2; ++$i) {
+            try {
+                $processManager->execute('test.process');
+                self::fail('No exception thrown');
+            } catch (ProcessFailedException $exception) {
+                self::assertSame('Invalid configuration', $exception->getPrevious()?->getMessage());
+            }
         }
+        self::assertSame([], $this->executedTasks);
     }
 
-    private function createProcessManager(bool $skipBeforeBadTask, bool $failInitialization = true, bool $withStopTask = false): ProcessManager
+    public function testTheTasksAreExecutedWithoutInitializationFailure(): void
+    {
+        $processManager = $this->createProcessManager(failInitialization: false);
+
+        $processManager->execute('test.process');
+
+        self::assertSame(['entry', 'bad'], $this->executedTasks);
+        self::assertSame([], $this->failedEvents);
+        self::assertCount(1, $this->endedEvents);
+    }
+
+    private function createProcessManager(bool $failInitialization = true): ProcessManager
     {
         $recorder = function (string $taskCode): void {
             $this->executedTasks[] = $taskCode;
         };
 
-        $entryTask = new class($recorder, $skipBeforeBadTask) implements TaskInterface {
+        $entryTask = new readonly class($recorder) implements TaskInterface {
             public function __construct(
-                private readonly \Closure $recorder,
-                private readonly bool $skip,
+                private \Closure $recorder,
             ) {
             }
 
@@ -145,14 +126,13 @@ class ProcessManagerInitializationTest extends TestCase
             {
                 ($this->recorder)('entry');
                 $state->setOutput('value');
-                $state->setSkipped($this->skip);
             }
         };
 
-        $badTask = new class($recorder, $failInitialization) implements InitializableTaskInterface {
+        $badTask = new readonly class($recorder, $failInitialization) implements InitializableTaskInterface {
             public function __construct(
-                private readonly \Closure $recorder,
-                private readonly bool $fail,
+                private \Closure $recorder,
+                private bool $fail,
             ) {
             }
 
@@ -163,9 +143,6 @@ class ProcessManagerInitializationTest extends TestCase
                 }
             }
 
-            /**
-             * Like configurable tasks (options are resolved again), fail again when executed.
-             */
             public function execute(ProcessState $state): void
             {
                 ($this->recorder)('bad');
@@ -176,7 +153,6 @@ class ProcessManagerInitializationTest extends TestCase
         $container = new Container();
         $container->set('test.entry', $entryTask);
         $container->set('test.bad', $badTask);
-        $container->set('test.stop', new StopTask());
 
         $registry = new ProcessConfigurationRegistry(
             [
@@ -188,9 +164,8 @@ class ProcessManagerInitializationTest extends TestCase
                     'help' => '',
                     'public' => true,
                     'tasks' => [
-                        'entry' => $this->createTaskConfiguration('@test.entry', $withStopTask ? ['stop', 'bad'] : ['bad']),
+                        'entry' => $this->createTaskConfiguration('@test.entry', ['bad']),
                         'bad' => $this->createTaskConfiguration('@test.bad'),
-                        ...($withStopTask ? ['stop' => $this->createTaskConfiguration('@test.stop')] : []),
                     ],
                 ],
             ],
@@ -201,12 +176,7 @@ class ProcessManagerInitializationTest extends TestCase
         $eventDispatcher->addListener(ProcessEvent::EVENT_PROCESS_ENDED, function (ProcessEvent $event): void {
             $this->endedEvents[] = $event;
         });
-        $eventDispatcher->addListener(ProcessEvent::EVENT_PROCESS_FAILED, function (ProcessEvent $event): void {
-            $this->endedEvents[] = $event;
-        });
-
-        return new ProcessManager(
-            $container,
+        $processManager = new ProcessManager(
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $registry,
@@ -214,6 +184,12 @@ class ProcessManagerInitializationTest extends TestCase
             $eventDispatcher,
             taskRegistry: new TaskRegistry($container),
         );
+        $eventDispatcher->addListener(ProcessEvent::EVENT_PROCESS_FAILED, function (ProcessEvent $event) use ($processManager): void {
+            $this->failedEvents[] = $event;
+            $this->failedTasks[] = (string) $processManager->getTaskConfiguration()?->getCode();
+        });
+
+        return $processManager;
     }
 
     /**
@@ -229,7 +205,6 @@ class ProcessManagerInitializationTest extends TestCase
             'description' => '',
             'help' => '',
             'outputs' => $outputs,
-            'errors' => [],
             'error_outputs' => [],
             'error_strategy' => null,
             'log_level' => null,

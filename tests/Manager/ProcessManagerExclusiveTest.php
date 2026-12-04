@@ -20,6 +20,7 @@ use CleverAge\ProcessBundle\Event\ProcessEvent;
 use CleverAge\ProcessBundle\Exception\LogicException;
 use CleverAge\ProcessBundle\Exception\ProcessAlreadyRunningException;
 use CleverAge\ProcessBundle\Exception\ProcessFailedException;
+use CleverAge\ProcessBundle\Exception\RecursiveProcessExecutionException;
 use CleverAge\ProcessBundle\Logger\AbstractLogger;
 use CleverAge\ProcessBundle\Logger\ProcessLogger;
 use CleverAge\ProcessBundle\Logger\TaskLogger;
@@ -45,6 +46,8 @@ use Symfony\Component\Lock\Store\InMemoryStore;
 #[CoversClass(ProcessManager::class)]
 #[CoversClass(ProcessAlreadyRunningException::class)]
 #[UsesClass(ProcessFailedException::class)]
+#[UsesClass(RecursiveProcessExecutionException::class)]
+#[UsesClass(LogicException::class)]
 #[UsesClass(TaskRegistry::class)]
 #[UsesClass(ProcessConfiguration::class)]
 #[UsesClass(TaskConfiguration::class)]
@@ -102,6 +105,32 @@ class ProcessManagerExclusiveTest extends TestCase
         self::assertSame('Process test.exclusive is exclusive and is already running: it is not executed.', $otherError->getMessage());
         // Dispatched as any failure, e.g. recorded as a failed execution by a user interface
         self::assertSame([$otherError], $this->failedEventErrors);
+        self::assertSame([1, 2, 3], $this->recorded, 'The running execution goes on');
+    }
+
+    /**
+     * An exclusive process executed by itself is rejected as any process already running, before its lock is
+     * requested: no failure is dispatched for the rejected execution, the running one goes on.
+     */
+    public function testExclusiveProcessExecutedByItselfIsRejectedBeforeTheLock(): void
+    {
+        $processManager = $this->createProcessManager(new LockFactory(new InMemoryStore()));
+        $error = null;
+        $this->onRecord = static function (mixed $item) use ($processManager, &$error): void {
+            if (2 !== $item) {
+                return;
+            }
+            try {
+                $processManager->execute('test.exclusive');
+            } catch (\Throwable $exception) {
+                $error = $exception;
+            }
+        };
+
+        $processManager->execute('test.exclusive');
+
+        self::assertInstanceOf(RecursiveProcessExecutionException::class, $error);
+        self::assertSame([], $this->failedEventErrors);
         self::assertSame([1, 2, 3], $this->recorded, 'The running execution goes on');
     }
 
@@ -194,7 +223,7 @@ class ProcessManagerExclusiveTest extends TestCase
 
     private function createProcessManager(?LockFactory $lockFactory): ProcessManager
     {
-        $recordTask = new class(function (mixed $input): void {
+        $recordTask = new readonly class(function (mixed $input): void {
             $this->recorded[] = $input;
             if ($this->onRecord instanceof \Closure) {
                 ($this->onRecord)($input);
@@ -203,7 +232,7 @@ class ProcessManagerExclusiveTest extends TestCase
             /**
              * @param \Closure(mixed): void $record
              */
-            public function __construct(private readonly \Closure $record)
+            public function __construct(private \Closure $record)
             {
             }
 
@@ -235,14 +264,13 @@ class ProcessManagerExclusiveTest extends TestCase
         });
 
         return new ProcessManager(
-            $container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $registry,
             new ContextualOptionResolver(),
             $eventDispatcher,
-            [],
             new TaskRegistry($container),
+            [],
             $lockFactory,
         );
     }
@@ -280,7 +308,6 @@ class ProcessManagerExclusiveTest extends TestCase
             'description' => '',
             'help' => '',
             'outputs' => $outputs,
-            'errors' => [],
             'error_outputs' => [],
             'error_strategy' => null,
             'log_level' => null,

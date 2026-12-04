@@ -20,8 +20,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(DateParserTransformer::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(DateParserTransformer::class, 'transform')]
-#[\PHPUnit\Framework\Attributes\CoversMethod(DateParserTransformer::class, 'getCode')]
 #[\PHPUnit\Framework\Attributes\CoversMethod(DateParserTransformer::class, 'configureOptions')]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class DateParserTransformerTest extends TestCase
 {
     public function testTransformValidDate(): void
@@ -81,15 +81,6 @@ class DateParserTransformerTest extends TestCase
         $this->assertInstanceOf(\DateTime::class, $transformedValue);
         $this->assertEquals($value, \DateTimeImmutable::createFromMutable($transformedValue));
         $this->assertSame('Europe/Paris', $transformedValue->getTimezone()->getName());
-    }
-
-    public function testGetCode(): void
-    {
-        $transformer = new DateParserTransformer();
-
-        $code = $transformer->getCode();
-
-        $this->assertEquals('date_parser', $code);
     }
 
     public function testConfigureOptions(): void

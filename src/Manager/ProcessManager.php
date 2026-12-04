@@ -22,6 +22,7 @@ use CleverAge\ProcessBundle\Exception\LogicException;
 use CleverAge\ProcessBundle\Exception\ProcessAlreadyRunningException;
 use CleverAge\ProcessBundle\Exception\ProcessFailedException;
 use CleverAge\ProcessBundle\Exception\ProcessStoppedException;
+use CleverAge\ProcessBundle\Exception\RecursiveProcessExecutionException;
 use CleverAge\ProcessBundle\Exception\RuntimeException;
 use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Logger\ProcessLogger;
@@ -35,33 +36,28 @@ use CleverAge\ProcessBundle\Model\ProcessHistory;
 use CleverAge\ProcessBundle\Model\ProcessState;
 use CleverAge\ProcessBundle\Model\ProcessStopCheckerInterface;
 use CleverAge\ProcessBundle\Model\TaskInterface;
-use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
-use CleverAge\ProcessBundle\Registry\TaskRegistry;
+use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistryInterface;
 use CleverAge\ProcessBundle\Registry\TaskRegistryInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\LockInterface;
-use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Execute processes.
- *
- * @final since 5.4
  */
-class ProcessManager implements ProcessManagerInterface, ResetInterface
+final class ProcessManager implements ProcessManagerInterface
 {
-    protected const EXECUTE_PROCESS = 1;
+    protected const int EXECUTE_PROCESS = 1;
 
-    protected const EXECUTE_PROCEED = 2;
+    protected const int EXECUTE_PROCEED = 2;
 
-    protected const EXECUTE_FLUSH = 4;
+    protected const int EXECUTE_FLUSH = 4;
 
     /** Prefix of the lock resource of an exclusive process, followed by its code */
-    final public const LOCK_PREFIX = 'cleverage_process.exclusive.';
+    public const string LOCK_PREFIX = 'cleverage_process.exclusive.';
 
     /** TTL of the lock of an exclusive process (seconds), refreshed before the tasks */
-    final public const LOCK_TTL = 300;
+    public const int LOCK_TTL = 300;
 
     /**
      * Indexed by task configuration (spl_object_id()): a sub-process may have a task with the same code.
@@ -79,7 +75,7 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
 
     /**
      * Codes of the processes being executed, a sub-process after its parent: a process has only one configuration (task
-     * instances and states), executing it again while it is running resets them.
+     * instances and states), executing it again while it is running is rejected.
      *
      * @var list<string>
      */
@@ -108,46 +104,23 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
      */
     protected ?\WeakMap $loggedStates = null;
 
-    /**
-     * Tasks whose initialization has failed (deprecated since 5.1), indexed by task configuration (spl_object_id()):
-     * they stay stopped.
-     *
-     * @var array<int, TaskConfiguration>
-     */
-    protected array $failedInitializations = [];
-
     protected ?ProcessHistory $processHistory = null;
 
     protected ?TaskConfiguration $taskConfiguration = null;
-
-    protected TaskRegistryInterface $taskRegistry;
 
     /**
      * @param iterable<ProcessStopCheckerInterface> $stopCheckers
      */
     public function __construct(
-        protected ContainerInterface $container,
         protected ProcessLogger $processLogger,
         protected TaskLogger $taskLogger,
-        protected ProcessConfigurationRegistry $processConfigurationRegistry,
+        protected ProcessConfigurationRegistryInterface $processConfigurationRegistry,
         protected ContextualOptionResolver $contextualOptionResolver,
         protected EventDispatcherInterface $eventDispatcher,
+        protected TaskRegistryInterface $taskRegistry,
         protected iterable $stopCheckers = [],
-        ?TaskRegistryInterface $taskRegistry = null,
         protected ?LockFactory $lockFactory = null,
     ) {
-        if (!$taskRegistry instanceof TaskRegistryInterface) {
-            trigger_deprecation(
-                'cleverage/process-bundle',
-                '5.4',
-                'Not passing a "%s" to "%s::__construct()" is deprecated: the tasks are fetched from the service container. The argument will be required in v6.0.',
-                TaskRegistry::class,
-                self::class,
-            );
-            // Same behaviour as before the task registry: any service of the container
-            $taskRegistry = new TaskRegistry($this->container, $this->container);
-        }
-        $this->taskRegistry = $taskRegistry;
         $this->endPointOutputs = new \WeakMap();
     }
 
@@ -165,7 +138,6 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
         $this->locks = [];
         $this->endPointOutputs = new \WeakMap();
         $this->loggedStates = null;
-        $this->failedInitializations = [];
         $this->processHistory = null;
         $this->taskConfiguration = null;
     }
@@ -191,6 +163,13 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
      */
     public function execute(string $processCode, mixed $input = null, array $context = []): mixed
     {
+        // Before any event: a failure event would end the execution of the running process for its listeners (e.g.
+        // the user interface). The codes of the running processes are the codes of their configurations, as the one
+        // given (an unknown process is never running: it fails as usual, with its events)
+        if (\in_array($processCode, $this->runningProcessCodes, true)) {
+            throw RecursiveProcessExecutionException::create($processCode, $this->runningProcessCodes);
+        }
+
         $parentProcessHistory = $this->processHistory;
         $parentTaskConfiguration = $this->taskConfiguration;
         try {
@@ -200,19 +179,7 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
             );
             $this->processLogger->debug('Process start');
 
-            // The code of the configuration: a process executed by its former name (underscores instead of dashes, see
-            // DeprecatedCodeAliases) is the same process, the deprecation of the name is triggered here only
             $code = $this->processConfigurationRegistry->getProcessConfiguration($processCode)->getCode();
-            // @deprecated since 5.6, in v6.0 an exception will be thrown
-            if (\in_array($code, $this->runningProcessCodes, true)) {
-                trigger_deprecation(
-                    'cleverage/process-bundle',
-                    '5.6',
-                    'Executing the process "%s" while it is already running (%s) is deprecated: it resets the states and task instances of the running process. In v6.0, an exception will be thrown.',
-                    $code,
-                    implode(' -> ', [...$this->runningProcessCodes, $code]),
-                );
-            }
             // After the start event: the failure of an exclusive process already running is dispatched as any failure
             $lock = $this->acquireLock($code);
             $this->runningProcessCodes[] = $code;
@@ -280,13 +247,11 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
         try {
             $this->checkProcess($processConfiguration);
 
-            // First initialize the whole stack in a linear way, tasks are initialized in the order they are configured
+            // First initialize the whole stack in a linear way, tasks are initialized in the order they are configured.
+            // An initialization failure makes the process fail before any task is executed: the task is not finalized
             foreach ($processConfiguration->getTaskConfigurations() as $taskConfiguration) {
                 $this->initialize($taskConfiguration);
-                // A task whose initialization has failed is stopped: it is not finalized if the process fails
-                if (!$taskConfiguration->getState()->isStopped()) {
-                    $tasksToFinalize[spl_object_id($taskConfiguration)] = $taskConfiguration;
-                }
+                $tasksToFinalize[spl_object_id($taskConfiguration)] = $taskConfiguration;
             }
 
             // If defined, set the input of a task
@@ -318,7 +283,7 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
                 // Never finalized twice, even if the process fails after this point
                 unset($tasksToFinalize[spl_object_id($taskConfiguration)]);
                 $state = $taskConfiguration->getState();
-                // Already failed (initialization failure of a task never reached): not a finalization failure
+                // Already failed (e.g. a task whose error branch has stopped the process): not a finalization failure
                 $failedBefore = $state->isStopped() && $state->getException() instanceof \Throwable;
                 $this->finalize($taskConfiguration);
                 if (!$failedBefore && !$finalizationError instanceof \Throwable
@@ -362,7 +327,6 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
             foreach ($processConfiguration->getTaskConfigurations() as $taskConfiguration) {
                 $this->removeProcessedIterable($taskConfiguration);
                 $this->removeProcessedBlocking($taskConfiguration);
-                unset($this->failedInitializations[spl_object_id($taskConfiguration)]);
             }
         }
 
@@ -437,16 +401,11 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
                 ];
                 $this->taskLogger->critical($e->getMessage(), $logContext);
                 $state->stop($e);
-                $this->failedInitializations[spl_object_id($taskConfiguration)] = $taskConfiguration;
-                // @deprecated since 5.1, in v6.0 the process will fail right away, before any task is executed
-                trigger_deprecation(
-                    'cleverage/process-bundle',
-                    '5.1',
-                    'The initialization of the task "%s" of the process "%s" has failed with message "%s". Going on with the process after an initialization failure is deprecated: in v6.0, the process will fail before executing any task.',
-                    $taskConfiguration->getCode(),
-                    $state->getProcessConfiguration()->getCode(),
-                    $e->getMessage(),
-                );
+                $this->handleState($state);
+
+                // The process fails before any task is executed. The failing task is kept for the logs of the
+                // failure, execute() restores the task of the parent process
+                throw ProcessFailedException::create($state->getProcessConfiguration()->getCode(), $taskConfiguration->getCode(), $e);
             }
         }
         $this->handleState($taskConfiguration->getState());
@@ -510,7 +469,8 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
                         // Register the task as not empty
                         $this->addProcessedIterable($taskConfiguration);
                     }
-                    foreach ($taskConfiguration->getNextTasksConfigurations() as $nextTaskConfiguration) {
+                    // The outputs, and the tasks of the branches selected by the task (if any)
+                    foreach ($taskConfiguration->getNextTasksConfigurationsForOutput() as $nextTaskConfiguration) {
                         $this->prepareNextProcess($taskConfiguration, $nextTaskConfiguration);
                         $this->process($nextTaskConfiguration);
 
@@ -563,13 +523,9 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
         $state = $taskConfiguration->getState();
 
         // A stop only stops the flow it happened in: a later execution of the task (from another root task, by a
-        // blocking task proceeded or a flushable task flushed after the stop...) goes on. Except for a task whose
-        // initialization has failed (deprecated), and for an iterable task, whose iteration has been interrupted (it
-        // would resume it)
-        if ($state->isStopped()
-            && !$task instanceof IterableTaskInterface
-            && !isset($this->failedInitializations[spl_object_id($taskConfiguration)])
-        ) {
+        // blocking task proceeded or a flushable task flushed after the stop...) goes on. Except for an iterable task,
+        // whose iteration has been interrupted (it would resume it)
+        if ($state->isStopped() && !$task instanceof IterableTaskInterface) {
             $state->setStopped(false);
         }
 
@@ -622,6 +578,7 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
             } else {
                 throw new UnexpectedValueException("Unknown execution flag: {$executionFlag}");
             }
+            $this->checkOutputBranches($taskConfiguration);
 
             $exception = $state->getException();
         } catch (\Throwable $e) {
@@ -650,6 +607,26 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
     }
 
     /**
+     * A branch selected by the task (ProcessState::setOutputBranch()) must be one of its "branches": the output would
+     * be lost.
+     */
+    protected function checkOutputBranches(TaskConfiguration $taskConfiguration): void
+    {
+        $unknownBranches = array_diff(
+            $taskConfiguration->getState()->getOutputBranches(),
+            array_map(strval(...), array_keys($taskConfiguration->getBranches()))
+        );
+        if ([] === $unknownBranches) {
+            return;
+        }
+        $branches = [] === $taskConfiguration->getBranches()
+            ? 'it defines no branches'
+            : 'its branches are "'.implode('", "', array_keys($taskConfiguration->getBranches())).'"';
+
+        throw new UnexpectedValueException(\sprintf('The task "%s" selected the unknown branch "%s": %s.', $taskConfiguration->getCode(), implode('", "', $unknownBranches), $branches));
+    }
+
+    /**
      * The lock of an exclusive process, acquired without waiting: null if the process is not exclusive.
      *
      * @throws ProcessAlreadyRunningException when another execution of the process holds the lock
@@ -663,8 +640,6 @@ class ProcessManager implements ProcessManagerInterface, ResetInterface
         if (!$this->lockFactory instanceof LockFactory) {
             throw new LogicException("The process {$processConfiguration->getCode()} is exclusive: it requires the lock.factory service of symfony/lock (framework.lock).");
         }
-        // Named after the code of the configuration: the deprecated name of a process (see DeprecatedCodeAliases)
-        // shares its lock
         $lock = $this->lockFactory->createLock(self::LOCK_PREFIX.$processConfiguration->getCode(), self::LOCK_TTL);
         if (!$lock->acquire()) {
             throw ProcessAlreadyRunningException::create($processConfiguration->getCode());

@@ -14,16 +14,15 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Transformer\String;
 
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use CleverAge\ProcessBundle\Transformer\Regex;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Perform a regular expression match.
- *
- * @final since 5.4
  */
-class PregMatchTransformer implements ConfigurableTransformerInterface
+final class PregMatchTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options
@@ -32,14 +31,18 @@ class PregMatchTransformer implements ConfigurableTransformerInterface
      */
     public function transform(mixed $value, array $options = []): ?array
     {
-        if (null === $value || '' === $value) {
+        if (null === $value) {
+            return null;
+        }
+        $value = InputPolicy::toString($value, 'preg_match');
+        if ('' === $value) {
             return null;
         }
 
         if ($options['mode_all']) {
-            $result = preg_match_all($options['pattern'], (string) $value, $matches, $options['flags'], $options['offset']);
+            $result = preg_match_all($options['pattern'], $value, $matches, $options['flags'], $options['offset']);
         } else {
-            $result = preg_match($options['pattern'], (string) $value, $matches, $options['flags'], $options['offset']);
+            $result = preg_match($options['pattern'], $value, $matches, $options['flags'], $options['offset']);
         }
         // A PCRE error (e.g. invalid UTF-8 with the "u" modifier) is not "no match"
         if (false === $result) {
@@ -47,14 +50,6 @@ class PregMatchTransformer implements ConfigurableTransformerInterface
         }
 
         return $matches;
-    }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'preg_match';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

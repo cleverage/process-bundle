@@ -194,11 +194,11 @@ class ProcessManagerStopStrategyTest extends TestCase
         EventDispatcher $eventDispatcher = new EventDispatcher(),
         string $errorBranchService = '@test.error_branch',
     ): ProcessManager {
-        $errorBranchTask = new class(function (mixed $input): void {
+        $errorBranchTask = new readonly class(function (mixed $input): void {
             $this->errorBranchInputs[] = $input;
         }) implements TaskInterface {
             public function __construct(
-                private readonly \Closure $onExecute,
+                private \Closure $onExecute,
             ) {
             }
 
@@ -221,9 +221,9 @@ class ProcessManagerStopStrategyTest extends TestCase
             }
         };
 
-        $failingTask = new class($exception) implements TaskInterface {
+        $failingTask = new readonly class($exception) implements TaskInterface {
             public function __construct(
-                private readonly \Throwable $exception,
+                private \Throwable $exception,
             ) {
             }
 
@@ -265,7 +265,6 @@ class ProcessManagerStopStrategyTest extends TestCase
         );
 
         return new ProcessManager(
-            $container,
             new ProcessLogger($logger),
             new TaskLogger($logger),
             $registry,
@@ -295,7 +294,6 @@ class ProcessManagerStopStrategyTest extends TestCase
             'description' => '',
             'help' => '',
             'outputs' => $outputs,
-            'errors' => [],
             'error_outputs' => $errorOutputs,
             'error_strategy' => $errorStrategy,
             'log_level' => null,

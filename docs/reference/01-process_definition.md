@@ -5,7 +5,7 @@ YAML Configuration
 ------------------
 
 ```yaml
-clever_age_process:
+cleverage_process:
     default_error_strategy: <stop|skip>
     logs:
         success_level: <emergency|alert|critical|error|warning|notice|info|debug>
@@ -50,7 +50,7 @@ defined twice, even in different files.
 
 The codes of the processes, of their tasks and of the generic transformers are kept as written, dashes included
 (`demo.x-y`). Before 5.7, their dashes were replaced by underscores (`demo.x_y`), but not those of the references to
-them: the former name still works, with a deprecation, until v6.0.
+them: the former name is no longer found since v6.0.
 
 **description**: optional string to describe a process. Displayed in process list and help. Should not be too long
 (~ one line). Default is empty.
@@ -59,8 +59,8 @@ them: the former name still works, with a deprecation, until v6.0.
 empty.
 
 **entry_point**: optional task code (default is none) that will receive the process input (`--input` option of the
-execute command, or `$input` argument of `ProcessManager::execute()`). The referenced task cannot have ancestors, and
-must be in the [main branch](#main-branch) of the process.
+execute command, or `$input` argument of `ProcessManagerInterface::execute()`). The referenced task cannot have
+ancestors, and must be in the [main branch](#main-branch) of the process.
 
 **end_point**: optional task code (default is none) whose last output will be returned as the process output. It must
 be in the main branch of the process. An ignored output (the task is skipped, filters its input or fails with the
@@ -74,7 +74,10 @@ when the container is compiled.
 **exclusive**: optional boolean (default is false). An execution of an exclusive process fails with a
 `ProcessAlreadyRunningException` while another execution of it is running, from the same PHP process or from another one
 sharing the lock store (cron entries, user interface, schedulers, Messenger workers): it is not executed, and the
-failure is dispatched as any process failure (`EVENT_PROCESS_FAILED`). It requires the
+failure is dispatched as any process failure (`EVENT_PROCESS_FAILED`). Executing it by itself or through its
+sub-processes is rejected before its lock is requested, as for any process, with a
+`RecursiveProcessExecutionException` and no event (see the
+[ProcessExecutorTask](tasks/process_executor_task.md#notes)). It requires the
 [Lock component](https://symfony.com/doc/current/lock.html) (`composer require symfony/lock`, `lock.factory` service of
 the FrameworkBundle): an exclusive process without it is rejected when the container is compiled.
 
@@ -100,17 +103,16 @@ reads its `ui` key to configure the launch form.
 
 ### Invalid task references
 
-The task codes referenced by the `entry_point` and the `end_point` of the process, and by the `outputs` and the
-`error_outputs` of its tasks, must be tasks of the process. Getting or executing a process with an unknown task
-reference throws an `InvalidProcessConfigurationException` naming the process, the unknown task and where it is
-referenced (e.g. `Unknown task 'missing' in the 'outputs' of the task 'read' (from process: app.import)`).
+The task codes referenced by the `entry_point` and the `end_point` of the process, and by the `outputs`, the
+`error_outputs` and the `branches` of its tasks, must be tasks of the process. Getting or executing a process with an
+unknown task reference throws an `InvalidProcessConfigurationException` naming the process, the unknown task and where
+it is referenced (e.g. `Unknown task 'missing' in the 'outputs' of the task 'read' (from process: app.import)`).
 
-Since 5.8, an unknown task reference is also deprecated when the container is compiled, so that it shows before the
-process is executed (`Since cleverage/process-bundle 5.8: The task "missing" in the "outputs" of the task "read" of
-the process "app.import" is not a task of this process...`): the container will not compile in v6.0. A reference given
-by an environment variable is only checked when the process is resolved.
+An unknown task reference also fails the container compilation, with the same exception, so that it shows before the
+process is executed. A reference given by an environment variable is only checked when the process is resolved.
 
-Such a process, as any process whose configuration is not valid, is left out of the lists of processes
+A process whose configuration is not valid when it is resolved (e.g. a reference given by an environment variable, or a
+task listed several times in the outputs) is left out of the lists of processes
 (`cleverage:process:list`, `ProcessConfigurationRegistryInterface::getProcessConfigurations()` used e.g. by the UI),
 with an error log on the `cleverage_process` channel, instead of making them fail.
 

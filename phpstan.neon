@@ -1,6 +1,7 @@
 parameters:
-    level: 7
+    level: 8
     paths:
+        - config
         - src
         - tests
     inferPrivatePropertyTypeFromConstructor: true
@@ -8,10 +9,10 @@ parameters:
     # Same ignores in all the process bundles: not all of them match in each bundle
     reportUnmatchedIgnoredErrors: false
     ignoreErrors:
-        # PHPUnit 13 deprecates expectExceptionMessage() (sebastianbergmann/phpunit#6560), still needed with PHPUnit 11 and 12
+        # PHPUnit 13 deprecates expectExceptionMessage() (sebastianbergmann/phpunit#6560), still needed with PHPUnit 12
         - message: '#^Call to deprecated method expectExceptionMessage\(\) of class PHPUnit\\Framework\\TestCase#'
           path: tests/*
-        # Symfony 8.1 deprecates HttpKernel\Bundle\BundleInterface: its replacement does not exist in Symfony 6.4 and 7.4
+        # Symfony 8.1 deprecates HttpKernel\Bundle\BundleInterface: its replacement does not exist in Symfony 7.4
         - message: '#typehint with deprecated interface Symfony\\Component\\HttpKernel\\Bundle\\BundleInterface#'
           path: tests/*
         # The tests of the deprecated code of the bundles use it

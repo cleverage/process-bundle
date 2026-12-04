@@ -4,16 +4,17 @@ Advanced Workflow
 ## Process execution flow
 
 When a process is executed (with the `cleverage:process:execute` command or with
-`CleverAge\ProcessBundle\Manager\ProcessManager::execute($processCode, $input, $context)`), the process manager:
+`CleverAge\ProcessBundle\Manager\ProcessManagerInterface::execute($processCode, $input, $context)`), the process
+manager:
 
 1. dispatches the `cleverage_process.start` event
 2. checks the process: circular dependencies are forbidden, and the `entry_point` / `end_point` tasks must be part of
    the *main branch*, the group of connected tasks that is actually executed (see [orphan tasks](#orphan-tasks))
-3. **initializes** every task, in the order they are configured: the service is fetched from the container and
+3. **initializes** every task, in the order they are configured: the service is fetched from the task registry and
    `initialize` is called on [initializable tasks](02-task_types.md#initializable-tasks) (for configurable tasks, this is
-   where options are validated). An exception thrown by `initialize` is logged as critical and flags the task as
-   stopped, but does not abort the process: it only fails when this task is first executed. This is deprecated since 5.1
-   (an `E_USER_DEPRECATED` error is triggered): in v6.0, the process will fail at this step, before any task is executed
+   where options are validated). An exception thrown by `initialize` is logged as critical and makes the process fail
+   at this step, before any task is executed (with a `ProcessFailedException`); the tasks already initialized are
+   finalized (see [finalizable tasks](02-task_types.md#finalizable-tasks))
 4. gives the process input to the `entry_point` task, if one is defined (otherwise the input is ignored and a warning is
    logged)
 5. **resolves** the tasks of the main branch (see below)
@@ -42,10 +43,13 @@ own tasks and transformers. The reference pages name these exceptions without th
 ### Executing a process from PHP
 
 The process manager service (`cleverage_process.manager.process`, private) can be autowired by its interface,
-`CleverAge\ProcessBundle\Manager\ProcessManagerInterface` (or by its class, `ProcessManager`), or injected
-explicitly. Type your services on the interface: the class will be `final` in v6.0 (the services of the bundle will
-then be typed on the interfaces, so that they can be decorated). The registries have their interface too: `ProcessConfigurationRegistryInterface`,
-`TransformerRegistryInterface` and `TaskRegistryInterface` (namespace `CleverAge\ProcessBundle\Registry`).
+`CleverAge\ProcessBundle\Manager\ProcessManagerInterface`, or injected explicitly. Type your services on the interface:
+the class is `final`, and the services of the bundle are typed on the interfaces, so that they can be decorated (the
+alias on the class `ProcessManager` gives the decorator too, which fails a parameter typed on the class). A decorator of
+the process manager or of the process configuration registry receives their `kernel.reset` tag: its `reset()` method
+(required by the interfaces) must call the one of the decorated service. The registries have their interface too:
+`ProcessConfigurationRegistryInterface`, `TransformerRegistryInterface` and `TaskRegistryInterface` (namespace
+`CleverAge\ProcessBundle\Registry`).
 
 ```yaml
 # config/services.yaml
@@ -79,7 +83,7 @@ reader is iterable, the transformer is executed once for each line, and the writ
 outputs the file path only once, at the end, to the `log` task.
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.csv_copy:
             tasks:
@@ -110,9 +114,9 @@ clever_age_process:
 
 Only one group of connected tasks, the *main branch*, is executed. It is the group containing the `entry_point` task,
 or the `end_point` task if there is no entry point, or else the first configured task. Tasks that are not connected
-to it (not referenced in any `outputs` or `error_outputs` of the main branch) are never executed: a warning
+to it (not referenced in any `outputs`, `branches` or `error_outputs` of the main branch) are never executed: a warning
 `Task '<code>' is unreachable` is logged for each of them. They are still initialized and finalized, like every task of
-the process (so a misconfigured orphan task still logs its initialization error). The `cleverage:process:help` command
+the process (so a misconfigured orphan task makes the process fail at the initialization). The `cleverage:process:help` command
 only displays the main branch.
 
 ### Errors and skips
@@ -168,7 +172,32 @@ A task may also control the flow without any error:
   `cleverage_process.fail`) and the command exits with code 0. The [StopTask](reference/tasks/stop_task.md) also flags
   the process history as stopped: the process ends as stopped on purpose, not as a failure
 
-The legacy `errors` key is a deprecated alias of `error_outputs` (defining both throws an exception).
+### Conditional branches
+
+A task can send its output to some of its next tasks only: the tasks of its `branches` (see
+[task definition](reference/02-task_definition.md)) receive the output only when the task selects their branch with
+`ProcessState::setOutputBranch(string ...$branches)`, during its execution (`execute`, `proceed` or `flush`). Its
+`outputs` always receive it:
+- no branch selected: only the `outputs` receive the output;
+- several branches selected: the tasks of each one receive it, once;
+- a branch the task does not define: the execution fails, the `error_strategy` of the task applies (the output would be
+  lost otherwise);
+- a skipped output (`setSkipped(true)`, an error with the `skip` strategy) goes to no branch.
+
+The selection is reset before each execution of the task. `cleverage:process:help` shows the branch leading to each
+task (`[branch <task>.<branch>]`).
+
+The [RouterTask](reference/tasks/router_task.md) selects the branches from conditions on the input (the first matching
+branch or all of them, else a default branch), without code; a custom task calls `setOutputBranch()` itself, e.g. when
+the branch depends on a service (see the [recipe](cookbooks/router.md)).
+
+Unlike a [FilterTask](reference/tasks/filter_task.md) with `error_outputs`, the tasks of a branch are in the main
+branch: the items of no branch are not mixed with the errors of the task. Some behaviours to know:
+- a blocking task in a branch never selected is not proceeded: nothing comes out of it, without error; a flushable
+  task in such a branch is still flushed, as after a filter;
+- an `end_point` in a branch returns the last output of that branch, `null` if the branch is never selected;
+- the branches of an item cannot be joined with an [InputAggregatorTask](reference/tasks/input_aggregator_task.md):
+  it waits for an input from each of its `input_codes`, an item going through one branch only is dropped.
 
 ### Wrapping execution in subprocesses
 
@@ -179,7 +208,7 @@ values are not inherited: pass them explicitly with the `context` option (placeh
 forward the parent context).
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.import_all:
             tasks:
@@ -214,8 +243,8 @@ values when executing the parent process.
 This is a good way to split a big workflow into small, testable processes. Private processes (`public: false`) are
 hidden from `cleverage:process:list` (unless `--all` is used) but can still be executed.
 
-Executing a process while it is already running, by itself or through its sub-processes, is deprecated and will throw
-an exception in 6.0 (see the [ProcessExecutorTask](reference/tasks/process_executor_task.md#notes)).
+Executing a process while it is already running, by itself or through its sub-processes, throws a
+`RecursiveProcessExecutionException` (see the [ProcessExecutorTask](reference/tasks/process_executor_task.md#notes)).
 
 ## Events
 

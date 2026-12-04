@@ -17,16 +17,14 @@ use Symfony\Contracts\EventDispatcher\Event;
 
 /**
  * Event object for process start/stop/fail.
- *
- * @final since 5.4
  */
-class ProcessEvent extends Event
+final class ProcessEvent extends Event
 {
-    final public const EVENT_PROCESS_STARTED = 'cleverage_process.start';
+    public const string EVENT_PROCESS_STARTED = 'cleverage_process.start';
 
-    final public const EVENT_PROCESS_ENDED = 'cleverage_process.end';
+    public const string EVENT_PROCESS_ENDED = 'cleverage_process.end';
 
-    final public const EVENT_PROCESS_FAILED = 'cleverage_process.fail';
+    public const string EVENT_PROCESS_FAILED = 'cleverage_process.fail';
 
     /**
      * @param array<string, mixed> $processContext

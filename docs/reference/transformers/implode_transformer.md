@@ -13,7 +13,8 @@ Transformer reference
 Accepted inputs
 ---------------
 
-`array` of values that can be cast to `string`. Any other input throws an `UnexpectedValueException`.
+`array` of scalars, `null` or `\Stringable` values, cast to strings. Any other input, `null` included, or an item that
+is an array or another object throws an `UnexpectedValueException`.
 
 Possible outputs
 ----------------

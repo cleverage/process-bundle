@@ -91,6 +91,9 @@ aggregate:
 # Outputs ['a' => 1, 'b' => 'item 1'], then ['a' => 3, 'b' => 'item 3']: the item 2, skipped by branch_a, is dropped
 ```
 
+For the same reason, the [conditional branches](../../04-advanced_workflow.md#conditional-branches) of a task, where
+each item goes through some branches only, cannot be joined with an `input_aggregator`: the items are dropped.
+
 Notes
 -----
 

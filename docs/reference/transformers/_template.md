@@ -12,7 +12,9 @@ Transformer reference
 Accepted inputs
 ---------------
 
-_Description of allowed types._
+_Description of allowed types. A string transformer gives `null` for `null`, casts a scalar or a `\Stringable` to a
+string and throws an `UnexpectedValueException` for an array or another object; an array transformer throws an
+`UnexpectedValueException` for anything but an array._
 
 Possible outputs
 ----------------

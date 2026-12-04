@@ -75,9 +75,9 @@ class ProcessManagerTaskLogTest extends TestCase
         $container->set('test.batch', new SimpleBatchTask());
         $container->set('test.aggregate', new AggregateIterableTask());
         // Runs the given sub-process and forwards its input, as the process_executor task
-        $container->set('test.sub_process', new class($this) implements TaskInterface {
+        $container->set('test.sub_process', new readonly class($this) implements TaskInterface {
             public function __construct(
-                private readonly ProcessManagerTaskLogTest $test,
+                private ProcessManagerTaskLogTest $test,
             ) {
             }
 
@@ -122,7 +122,6 @@ class ProcessManagerTaskLogTest extends TestCase
         };
 
         $this->processManager = new ProcessManager(
-            $container,
             new ProcessLogger($logger),
             new TaskLogger(new NullLogger()),
             $registry,
@@ -217,7 +216,6 @@ class ProcessManagerTaskLogTest extends TestCase
             'description' => '',
             'help' => '',
             'outputs' => $outputs,
-            'errors' => [],
             'error_outputs' => [],
             'error_strategy' => null,
             'log_level' => null,

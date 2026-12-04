@@ -15,6 +15,7 @@ namespace CleverAge\ProcessBundle\Tests\DependencyInjection\Compiler;
 
 use CleverAge\ProcessBundle\DependencyInjection\Compiler\TransformerLocatorCompilerPass;
 use CleverAge\ProcessBundle\Registry\TransformerRegistry;
+use CleverAge\ProcessBundle\Transformer\String\TrimTransformer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
@@ -25,7 +26,7 @@ use Symfony\Component\DependencyInjection\Reference;
 #[CoversClass(TransformerLocatorCompilerPass::class)]
 class TransformerLocatorCompilerPassTest extends TestCase
 {
-    public function testTransformersWithACodeAreInTheLocatorTheOthersAreAddedEagerly(): void
+    public function testTransformersAreInTheLocatorByCode(): void
     {
         $container = $this->createContainer();
         $container->register('app.coded', \stdClass::class)->addTag('cleverage.transformer', ['code' => 'coded']);
@@ -33,7 +34,8 @@ class TransformerLocatorCompilerPassTest extends TestCase
         $container->register('app.attributed', \stdClass::class)
             ->addTag('cleverage.transformer')
             ->addTag('cleverage.transformer', ['code' => 'attributed']);
-        $container->register('app.legacy', \stdClass::class)->addTag('cleverage.transformer');
+        // A parent definition is never instantiated
+        $container->register('app.abstract', \stdClass::class)->setAbstract(true)->addTag('cleverage.transformer');
 
         (new TransformerLocatorCompilerPass())->process($container);
 
@@ -45,8 +47,43 @@ class TransformerLocatorCompilerPassTest extends TestCase
         self::assertSame(['coded', 'attributed'], array_keys($services));
         self::assertInstanceOf(ServiceClosureArgument::class, $services['coded']);
         self::assertSame('app.coded', (string) $services['coded']->getValues()[0]);
-        // Deprecated: eager registration
-        self::assertEquals([['addTransformer', [new Reference('app.legacy')]]], $registry->getMethodCalls());
+        self::assertSame([], $registry->getMethodCalls());
+    }
+
+    public function testTransformerWithoutCodeThrows(): void
+    {
+        $container = $this->createContainer();
+        $container->register('app.no_code', \stdClass::class)->addTag('cleverage.transformer');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "app.no_code" transformer service (stdClass) is tagged "cleverage.transformer" without a "code" attribute: add the #[AsTransformer(code: \'...\')] attribute to its class or the "code" attribute to its tag ({ name: cleverage.transformer, code: ... }), or disable its autoconfiguration if it is not a transformer of the registry.');
+
+        (new TransformerLocatorCompilerPass())->process($container);
+    }
+
+    public function testTransformerOfTheBundleWithoutCodeThrows(): void
+    {
+        $container = $this->createContainer();
+        // e.g. redeclared by the application, autoconfigured: the tag of the bundle, with its code, is lost
+        $container->register(TrimTransformer::class, TrimTransformer::class)->addTag('cleverage.transformer');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(\sprintf('The "%s" transformer service (%s) is tagged "cleverage.transformer" without a "code" attribute: a transformer of the bundle redeclared in the application must keep the tag of the bundle, with its code ({ name: cleverage.transformer, code: ... }, see the config/services/transformer.php file of the bundle).', TrimTransformer::class, TrimTransformer::class));
+
+        (new TransformerLocatorCompilerPass())->process($container);
+    }
+
+    public function testAbstractTransformerWithACodeThrows(): void
+    {
+        $container = $this->createContainer();
+        $container->register('app.abstract', \stdClass::class)
+            ->setAbstract(true)
+            ->addTag('cleverage.transformer', ['code' => 'app_parent']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "app.abstract" transformer service is abstract, it cannot be registered with the code "app_parent": tag its child definitions instead.');
+
+        (new TransformerLocatorCompilerPass())->process($container);
     }
 
     public function testDuplicateCodeThrows(): void

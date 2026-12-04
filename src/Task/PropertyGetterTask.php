@@ -21,10 +21,8 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
  * Get a property on the input and return it with PropertyAccessor.
- *
- * @final since 5.4
  */
-class PropertyGetterTask extends AbstractConfigurableTask
+final class PropertyGetterTask extends AbstractConfigurableTask
 {
     public function __construct(
         protected LoggerInterface $logger,

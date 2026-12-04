@@ -1,12 +1,12 @@
 GenericTransformer
 ==================
 
-Class behind the transformers declared in the `clever_age_process.generic_transformers` configuration (see
+Class behind the transformers declared in the `cleverage_process.generic_transformers` configuration (see
 [Generic transformers definition](../03-generic_transformers_definition.md)). It is not a service by itself: one
 instance is created per declared generic transformer, and it simply applies a preconfigured chain of transformers,
 optionally parametrized by `contextual_options`.
 
-For each entry of `generic_transformers`, the bundle extension (`CleverAgeProcessExtension`) registers a private
+For each entry of `generic_transformers`, the bundle (`CleverAgeProcessBundle::loadExtension()`) registers a private
 service `CleverAge\ProcessBundle\Transformer\GenericTransformer\<code>`, tagged `cleverage.transformer` with its code
 (`code` attribute), and calls `initialize(<code>, <configuration>)` on it. It is then registered in the transformer
 registry like any other transformer, under the configured code (which must not collide with an existing transformer
@@ -22,7 +22,7 @@ Transformer reference
 ---------------------
 
 * **Service**: `CleverAge\ProcessBundle\Transformer\GenericTransformer\<code>` (one service per generic transformer)
-* **Transformer code**: `<code>`: the key used under `clever_age_process.generic_transformers`
+* **Transformer code**: `<code>`: the key used under `cleverage_process.generic_transformers`
 
 Accepted inputs
 ---------------
@@ -37,7 +37,7 @@ Possible outputs
 Options
 -------
 
-The definition (`clever_age_process.generic_transformers.<code>`) accepts:
+The definition (`cleverage_process.generic_transformers.<code>`) accepts:
 
 | Code                 | Type    | Required | Default | Description                                                                                                             |
 |----------------------|---------|:--------:|---------|-------------------------------------------------------------------------------------------------------------------------|
@@ -62,7 +62,7 @@ Examples
 
 ```yaml
 # Bundle configuration level (config/packages/*.yaml)
-clever_age_process:
+cleverage_process:
   generic_transformers:
     uppercase:
       transformers:
@@ -79,7 +79,7 @@ uppercase: ~
 
 ```yaml
 # Bundle configuration level (config/packages/*.yaml)
-clever_age_process:
+cleverage_process:
   generic_transformers:
     substr:
       contextual_options:

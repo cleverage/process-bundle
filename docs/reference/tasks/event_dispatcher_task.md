@@ -67,13 +67,7 @@ public function onDataQueue(EventDispatcherTaskEvent $event): void
   `CleverAge\ProcessBundle\Event\EventDispatcherTaskEvent`. Every `EventDispatcherTask` without `event_name` then
   triggers the same listeners.
 
-**Deprecated since 5.4, removed in v6.0**: the bundle listens to the `cleverage_process.data_queue` event with the
-`cleverage_process.event_listener.data_queue` service (`DataQueueEventListener`), which keeps a copy of the
-`ProcessState` of every event in memory. Injecting or fetching this service triggers an `E_USER_DEPRECATED` error: write
-your own listener, as above.
-
-**Deprecated since 5.1 (deprecation notice), removed in v6.0**: from v4.0 to v5.0, the `event_name` option was ignored and the event was
-always dispatched under its class name. To preserve backward compatibility, when `event_name` is set (and differs from the
-event class name) and listeners subscribe to `CleverAge\ProcessBundle\Event\EventDispatcherTaskEvent`, the event is also
-dispatched under its class name and an `E_USER_DEPRECATED` error is triggered. In v6.0, listen to the configured
+Since v6.0, an event dispatched under its `event_name` is no longer dispatched under its class name too: the listeners
+of `CleverAge\ProcessBundle\Event\EventDispatcherTaskEvent` are only called by the tasks without `event_name`. From
+v4.0 to v5.x, they were also called (deprecated since 5.1) when `event_name` was set: listen to the configured
 `event_name` instead, or remove the `event_name` option.

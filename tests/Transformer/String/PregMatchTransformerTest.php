@@ -22,6 +22,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(PregMatchTransformer::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\Regex::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class PregMatchTransformerTest extends TestCase
 {
     /**
@@ -109,11 +110,6 @@ class PregMatchTransformerTest extends TestCase
         $this->expectException(InvalidOptionsException::class);
 
         $this->resolveOptions(new PregMatchTransformer(), $options);
-    }
-
-    public function testGetCode(): void
-    {
-        self::assertSame('preg_match', (new PregMatchTransformer())->getCode());
     }
 
     /**

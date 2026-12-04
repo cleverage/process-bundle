@@ -15,10 +15,8 @@ namespace CleverAge\ProcessBundle\Filesystem;
 
 /**
  * Wrapper around files to read/write them.
- *
- * @final since 5.4
  */
-class SplFile
+final class SplFile
 {
     protected \SplFileObject $file;
 
@@ -76,12 +74,11 @@ class SplFile
     /**
      * Return an array containing current data and moving the file pointer.
      */
-    public function readLine(?int $length = null): ?string
+    public function readLine(): ?string
     {
         if ($this->isEndOfFile()) {
             return null;
         }
-
         $rawLine = $this->file->fgets();
         // Fix issue on PHP 8 with empty line at the end, even if SKIP_EMPTY is set
         if ('' === $rawLine) {

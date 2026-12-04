@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Command;
 
 use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
-use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
+use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistryInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -30,7 +30,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class ListProcessCommand extends Command
 {
     public function __construct(
-        protected ProcessConfigurationRegistry $processConfigRegistry,
+        protected ProcessConfigurationRegistryInterface $processConfigRegistry,
     ) {
         parent::__construct();
     }

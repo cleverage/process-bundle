@@ -19,7 +19,7 @@ use CleverAge\ProcessBundle\Logger\AbstractProcessor;
 use CleverAge\ProcessBundle\Logger\ProcessProcessor;
 use CleverAge\ProcessBundle\Logger\TaskProcessor;
 use CleverAge\ProcessBundle\Logger\TransformerProcessor;
-use CleverAge\ProcessBundle\Manager\ProcessManager;
+use CleverAge\ProcessBundle\Manager\ProcessManagerInterface;
 use CleverAge\ProcessBundle\Model\ProcessHistory;
 use CleverAge\ProcessBundle\Model\ProcessState;
 use Monolog\Level;
@@ -43,7 +43,7 @@ class ProcessorsTest extends TestCase
 {
     public function testNothingIsAddedOutsideOfAProcess(): void
     {
-        $processManager = $this->createStub(ProcessManager::class);
+        $processManager = $this->createStub(ProcessManagerInterface::class);
 
         foreach ([ProcessProcessor::class, TaskProcessor::class, TransformerProcessor::class] as $class) {
             $record = (new $class($processManager))($this->createRecord(['foo' => 'bar']));
@@ -92,7 +92,7 @@ class ProcessorsTest extends TestCase
     }
 
     /**
-     * @return array{ProcessManager, ProcessHistory, ProcessState}
+     * @return array{ProcessManagerInterface, ProcessHistory, ProcessState}
      */
     private function createProcessManager(): array
     {
@@ -102,7 +102,7 @@ class ProcessorsTest extends TestCase
         $state = new ProcessState($processConfiguration, $history);
         $taskConfiguration->setState($state);
 
-        $processManager = $this->createStub(ProcessManager::class);
+        $processManager = $this->createStub(ProcessManagerInterface::class);
         $processManager->method('getProcessHistory')->willReturn($history);
         $processManager->method('getTaskConfiguration')->willReturn($taskConfiguration);
 

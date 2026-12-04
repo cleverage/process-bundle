@@ -15,21 +15,19 @@ namespace CleverAge\ProcessBundle\Transformer\Array;
 
 use CleverAge\ProcessBundle\Exception\TransformerException;
 use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
-use CleverAge\ProcessBundle\Registry\TransformerRegistry;
+use CleverAge\ProcessBundle\Registry\TransformerRegistryInterface;
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
 use CleverAge\ProcessBundle\Transformer\TransformerTrait;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Applies transformers to each element of an array.
- *
- * @final since 5.4
  */
-class ArrayMapTransformer implements ConfigurableTransformerInterface
+final class ArrayMapTransformer implements ConfigurableTransformerInterface
 {
     use TransformerTrait;
 
-    public function __construct(TransformerRegistry $transformerRegistry)
+    public function __construct(TransformerRegistryInterface $transformerRegistry)
     {
         $this->transformerRegistry = $transformerRegistry;
     }
@@ -62,14 +60,6 @@ class ArrayMapTransformer implements ConfigurableTransformerInterface
         }
 
         return $results;
-    }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'array_map';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

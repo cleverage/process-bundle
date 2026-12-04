@@ -9,7 +9,7 @@ YAML Configuration
 ------------------
 
 ```yaml
-clever_age_process:
+cleverage_process:
     generic_transformers:
         <transformer_code>:
             contextual_options:
@@ -46,7 +46,7 @@ Example
 -------
 
 ```yaml
-clever_age_process:
+cleverage_process:
     generic_transformers:
         app_slug_prefix:
             contextual_options:
@@ -85,8 +85,6 @@ clever_age_process:
 `bin/console cleverage:process:execute app.demo` dumps `["slug" => "product-my_product"]`.
 
 As any transformer code, generic transformer codes must be unique: use a prefix to avoid conflicts. A dash is kept in
-the code (it was replaced by an underscore before 5.7, the former name is deprecated), as in the codes of the
-transformers and of the contextual options of a generic transformer (replaced by an underscore before 5.9, unless the
-code also had an underscore: `array-first` was found as the `array_first` transformer, and the `the-prefix` contextual
-option was given and used as `the_prefix` / `{{ the_prefix }}`; these former names still work but are deprecated since
-5.10, write the code of the transformer and of the contextual option as registered).
+the code (it was replaced by an underscore before 5.7), as in the codes of the transformers and of the contextual
+options of a generic transformer (replaced by an underscore before 5.9): write the code of the transformer and of the
+contextual option as registered, their former names with underscores are no longer found since v6.0.

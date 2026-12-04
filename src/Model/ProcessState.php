@@ -21,25 +21,23 @@ use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 
 /**
  * Used to pass information between tasks.
- *
- * @final since 5.4
  */
-class ProcessState
+final class ProcessState
 {
-    final public const STATUS = [
+    public const array STATUS = [
         self::STATUS_NEW,
         self::STATUS_PENDING,
         self::STATUS_PROCESSING,
         self::STATUS_RESOLVED,
     ];
 
-    final public const STATUS_NEW = 'new';
+    public const string STATUS_NEW = 'new';
 
-    final public const STATUS_PENDING = 'pending';
+    public const string STATUS_PENDING = 'pending';
 
-    final public const STATUS_PROCESSING = 'processing';
+    public const string STATUS_PROCESSING = 'processing';
 
-    final public const STATUS_RESOLVED = 'resolved';
+    public const string STATUS_RESOLVED = 'resolved';
 
     protected TaskConfiguration $taskConfiguration;
 
@@ -60,12 +58,14 @@ class ProcessState
      */
     protected array $errorContext = [];
 
-    /**
-     * @deprecated since 5.10, used nowhere, will be removed in v6.0
-     */
-    protected ?int $returnCode = null;
-
     protected bool $skipped;
+
+    /**
+     * The branches of the task selected for the current output, see setOutputBranch().
+     *
+     * @var list<string>
+     */
+    protected array $outputBranches = [];
 
     /**
      * @var array<string, mixed>|null
@@ -118,6 +118,7 @@ class ProcessState
     {
         $this->setOutput(null);
         $this->setSkipped(false);
+        $this->outputBranches = [];
         $this->setException();
         $this->errorOutput = null;
         $this->hasErrorOutput = false;
@@ -238,26 +239,6 @@ class ProcessState
         unset($this->errorContext[$key]);
     }
 
-    /**
-     * @deprecated since 5.10, used nowhere, will be removed in v6.0
-     */
-    public function getReturnCode(): int
-    {
-        trigger_deprecation('cleverage/process-bundle', '5.10', 'The "%s()" method is deprecated: it is used nowhere and will be removed in 6.0.', __METHOD__);
-
-        return $this->returnCode ?? 0;
-    }
-
-    /**
-     * @deprecated since 5.10, used nowhere (the exit code of the command does not depend on it), will be removed in v6.0
-     */
-    public function setReturnCode(int $returnCode): void
-    {
-        trigger_deprecation('cleverage/process-bundle', '5.10', 'The "%s()" method is deprecated: it is used nowhere (the exit code of the command does not depend on it) and will be removed in 6.0.', __METHOD__);
-
-        $this->returnCode = $returnCode;
-    }
-
     public function isSkipped(): bool
     {
         return $this->skipped;
@@ -266,6 +247,26 @@ class ProcessState
     public function setSkipped(bool $skipped): void
     {
         $this->skipped = $skipped;
+    }
+
+    /**
+     * Selects the branches of the task (its "branches" configuration) receiving the current output, in addition to its
+     * "outputs": the tasks of the other branches are not executed for this output. Without a selected branch, only the
+     * "outputs" receive it. Reset before each execution of the task; with no argument, removes the selection.
+     *
+     * A branch the task does not define makes the execution fail (the error strategy of the task applies).
+     */
+    public function setOutputBranch(string ...$branches): void
+    {
+        $this->outputBranches = array_values(array_unique($branches));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getOutputBranches(): array
+    {
+        return $this->outputBranches;
     }
 
     public function getPreviousState(): ?self
@@ -335,10 +336,9 @@ class ProcessState
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
-    // @phpstan-ignore return.unusedType (narrowing the return type of a non-final class breaks the child classes, see #279)
-    public function getContextualizedOptions(): ?array
+    public function getContextualizedOptions(): array
     {
         if (!$this->contextualizedOptions) {
             $options = $this->getTaskConfiguration()

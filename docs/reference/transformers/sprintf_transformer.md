@@ -15,6 +15,8 @@ Accepted inputs
 * `array`: each element is used as an argument of the format, in order
 * any other value (scalar, `null`, `\Stringable`): used as the single argument of the format
 
+An argument that is an array or another object (a `\BackedEnum` included) throws an `UnexpectedValueException`.
+
 Possible outputs
 ----------------
 

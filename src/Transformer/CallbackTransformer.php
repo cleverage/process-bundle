@@ -19,14 +19,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Convert input based on a callback.
- *
- * @final since 5.4
  */
-class CallbackTransformer implements ConfigurableTransformerInterface
+final class CallbackTransformer implements ConfigurableTransformerInterface
 {
-    /** Whether the deprecation of "additional_parameters" has been triggered: once */
-    private static bool $additionalParametersDeprecated = false;
-
     /**
      * Must return the transformed $value.
      *
@@ -34,23 +29,10 @@ class CallbackTransformer implements ConfigurableTransformerInterface
      */
     public function transform(mixed $value, array $options = []): mixed
     {
-        if ((is_countable($options['additional_parameters']) ? \count($options['additional_parameters']) : 0)
-            && !(is_countable($options['right_parameters']) ? \count($options['right_parameters']) : 0)) {
-            $options['right_parameters'] = $options['additional_parameters'];
-        }
-
         $parameters = $options['left_parameters'];
         array_push($parameters, $value, ...$options['right_parameters']);
 
         return \call_user_func_array($options['callback'], $parameters);
-    }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'callback';
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -71,29 +53,10 @@ class CallbackTransformer implements ConfigurableTransformerInterface
             [
                 'left_parameters' => [],
                 'right_parameters' => [],
-                'additional_parameters' => [],
             ]
         );
         $resolver->setAllowedTypes('left_parameters', ['array']);
         $resolver->setAllowedTypes('right_parameters', ['array']);
-        $resolver->setAllowedTypes('additional_parameters', ['array']);
-
-        $resolver->setNormalizer(
-            'additional_parameters',
-            static function (Options $options, $value) {
-                // Once: it was triggered each time the options were resolved
-                if ($value && !self::$additionalParametersDeprecated) {
-                    self::$additionalParametersDeprecated = true;
-                    trigger_deprecation(
-                        'cleverage/process-bundle',
-                        '2.0.4',
-                        'The "additional_parameters" option is deprecated. Use "right_parameters" instead.'
-                    );
-                }
-
-                return $value;
-            }
-        );
     }
 
     private static function describe(mixed $value): string

@@ -21,9 +21,10 @@ use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(ConvertValueTransformer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class ConvertValueTransformerTest extends TestCase
 {
-    private const MAP = [
+    private const array MAP = [
         'TEXTE' => 'text',
         'NUMERIQUE' => 'number',
         1 => 'one',
@@ -85,9 +86,9 @@ class ConvertValueTransformerTest extends TestCase
      */
     public static function invalidKeyProvider(): iterable
     {
-        yield 'float' => [1.5, 'double'];
-        yield 'bool' => [true, 'boolean'];
-        yield 'object' => [new \stdClass(), 'object'];
+        yield 'float' => [1.5, 'float'];
+        yield 'bool' => [true, 'bool'];
+        yield 'object' => [new \stdClass(), 'stdClass'];
         yield 'array' => [['TEXTE'], 'array'];
     }
 
@@ -133,7 +134,7 @@ class ConvertValueTransformerTest extends TestCase
     public function testArrayIsRejectedEvenWithAutoCast(): void
     {
         $this->expectException(\UnexpectedValueException::class);
-        $this->expectExceptionMessage("Unexpected input of type 'array' in convert_value transformer");
+        $this->expectExceptionMessage('The convert_value transformer expects a string, array given.');
 
         $this->transform(['TEXTE'], ['auto_cast' => true]);
     }
@@ -165,11 +166,6 @@ class ConvertValueTransformerTest extends TestCase
         $this->expectException(InvalidOptionsException::class);
 
         $this->resolveOptions($options);
-    }
-
-    public function testGetCode(): void
-    {
-        self::assertSame('convert_value', (new ConvertValueTransformer())->getCode());
     }
 
     /**

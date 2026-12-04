@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Exception;
 
 /**
- * Thrown when a process is stopped by a task error (error strategy "stop").
+ * Thrown when a process is stopped by a task error (error strategy "stop"), or by the initialization failure of a task.
  *
  * The original exception is available with getPrevious().
  */

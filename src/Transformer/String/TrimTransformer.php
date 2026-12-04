@@ -14,14 +14,13 @@ declare(strict_types=1);
 namespace CleverAge\ProcessBundle\Transformer\String;
 
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
+use CleverAge\ProcessBundle\Transformer\InputPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Trim an input based on specific characters.
- *
- * @final since 5.4
  */
-class TrimTransformer implements ConfigurableTransformerInterface
+final class TrimTransformer implements ConfigurableTransformerInterface
 {
     /**
      * @param array<string, mixed> $options
@@ -37,6 +36,7 @@ class TrimTransformer implements ConfigurableTransformerInterface
         if (null === $value) {
             return null;
         }
+        $value = InputPolicy::toString($value, 'trim');
 
         $charlist = $options['charlist'];
         // trim() removes bytes: a multibyte character of the list would cut the characters sharing its bytes (ranges
@@ -51,18 +51,10 @@ class TrimTransformer implements ConfigurableTransformerInterface
                 $charlist
             );
 
-            return mb_trim((string) $value, $charlist);
+            return mb_trim($value, $charlist);
         }
 
-        return trim((string) $value, $charlist);
-    }
-
-    /**
-     * Returns the unique code to identify the transformer.
-     */
-    public function getCode(): string
-    {
-        return 'trim';
+        return trim($value, $charlist);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

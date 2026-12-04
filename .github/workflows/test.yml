@@ -30,19 +30,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Lowest versions allowed by composer.json, on the lowest supported PHP version
-          - { php-version: '8.2', dependencies: lowest, symfony-require: '' }
+          # Lowest versions allowed by composer.json, on the lowest and the highest supported PHP versions (the old
+          # versions of a dependency may trigger deprecations of the recent PHP versions)
+          - { php-version: '8.3', dependencies: lowest, symfony-require: '' }
+          - { php-version: '8.6', dependencies: lowest, symfony-require: '' }
           # Highest versions, for each supported Symfony version (8.x requires PHP 8.4)
-          - { php-version: '8.2', dependencies: highest, symfony-require: 6.4.* }
-          - { php-version: '8.2', dependencies: highest, symfony-require: 7.4.* }
-          - { php-version: '8.3', dependencies: highest, symfony-require: 6.4.* }
           - { php-version: '8.3', dependencies: highest, symfony-require: 7.4.* }
-          - { php-version: '8.4', dependencies: highest, symfony-require: 6.4.* }
           - { php-version: '8.4', dependencies: highest, symfony-require: 7.4.* }
           - { php-version: '8.4', dependencies: highest, symfony-require: 8.* }
-          - { php-version: '8.5', dependencies: highest, symfony-require: 6.4.* }
           - { php-version: '8.5', dependencies: highest, symfony-require: 7.4.* }
           - { php-version: '8.5', dependencies: highest, symfony-require: 8.* }
+          - { php-version: '8.6', dependencies: highest, symfony-require: 7.4.* }
+          - { php-version: '8.6', dependencies: highest, symfony-require: 8.* }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -50,8 +49,20 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ matrix.php-version }}
-          coverage: pcov
-          tools: composer:v2, flex
+          # No pcov release builds on PHP 8.6 yet (1.0.12 fails): it is built from source in the next step
+          coverage: ${{ matrix.php-version == '8.6' && 'none' || 'pcov' }}
+          tools: composer:v2, flex, phpize, php-config
+      # Coverage is required: a missing #[CoversClass] / #[UsesClass] is only reported as risky when it is collected.
+      # The PHP 8.6 build fix (krakjoe/pcov#134) is not released yet: remove this step and the coverage condition
+      # above once a pcov release supports PHP 8.6.
+      - name: Build pcov from source (PHP 8.6)
+        if: matrix.php-version == '8.6'
+        run: |
+          curl -fsSL https://github.com/krakjoe/pcov/archive/3795c08561d69ca7f55f693492de59a65a6a182d.tar.gz | tar xz -C /tmp
+          cd /tmp/pcov-3795c08561d69ca7f55f693492de59a65a6a182d
+          phpize && ./configure && make -j"$(nproc)" && sudo make install
+          echo 'extension=pcov' | sudo tee "$(php-config --ini-dir)/20-pcov.ini"
+          php --ri pcov
       - name: Add PHPUnit matcher
         run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
       - name: Install Composer dependencies (${{ matrix.dependencies }})

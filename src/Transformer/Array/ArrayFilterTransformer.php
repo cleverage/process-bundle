@@ -23,10 +23,8 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
  * Array filtering transformer, should match native array_filter behavior.
  *
  * @see https://secure.php.net/manual/fr/function.array-filter.php
- *
- * @final since 5.4
  */
-class ArrayFilterTransformer implements ConfigurableTransformerInterface
+final class ArrayFilterTransformer implements ConfigurableTransformerInterface
 {
     use ConditionTrait;
 
@@ -55,11 +53,6 @@ class ArrayFilterTransformer implements ConfigurableTransformerInterface
         }
 
         return $result;
-    }
-
-    public function getCode(): string
-    {
-        return 'array_filter';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

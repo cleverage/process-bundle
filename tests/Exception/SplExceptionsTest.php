@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(RuntimeException::class)]
 #[CoversClass(UnexpectedValueException::class)]
 #[UsesClass(ImplodeTransformer::class)]
+#[UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class SplExceptionsTest extends TestCase
 {
     /**

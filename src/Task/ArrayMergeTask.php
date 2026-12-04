@@ -22,12 +22,10 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Merge every input array, and return the result.
- *
- * @final since 5.4
  */
-class ArrayMergeTask extends AbstractConfigurableTask implements BlockingTaskInterface
+final class ArrayMergeTask extends AbstractConfigurableTask implements BlockingTaskInterface
 {
-    protected const MERGE_FUNC = ['array_merge', 'array_merge_recursive', 'array_replace', 'array_replace_recursive'];
+    protected const array MERGE_FUNC = ['array_merge', 'array_merge_recursive', 'array_replace', 'array_replace_recursive'];
 
     /**
      * @var array<mixed>

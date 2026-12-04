@@ -121,14 +121,11 @@ and prepare anything needed for the main execution of the task. All tasks of a p
 they are configured, before any execution.
 
 This is especially useful (for example) when the process starts with heavy tasks before actually uploading a file, to
-detect a problem early. Note however that an exception thrown by `initialize` does not abort the process: it is logged
-(`critical` level, on the `cleverage_process_task` channel) and the task state is flagged as stopped, then the process
-goes on. The failure only surfaces when the task is first reached: for [configurable tasks](#configurable-tasks-and-options),
-the options are resolved again and the process fails at that point (upstream tasks may already have run); for other
-tasks, the branch stops after this first execution. If the task is never reached, the process ends normally.
-
-This behaviour is deprecated since 5.1 (an `E_USER_DEPRECATED` error is triggered for each initialization failure): in
-v6.0, an initialization failure will make the process fail before any task is executed.
+detect a problem early. An exception thrown by `initialize` is logged (`critical` level, on the
+`cleverage_process_task` channel) and makes the process fail before any task is executed, with a
+`ProcessFailedException` (its previous exception is the one thrown by `initialize`), even when the task would never be
+reached. Before v6.0, the process went on: it only failed when the task was first executed. A task whose `initialize`
+has failed is not finalized: release what it has already opened (file, connection...) before throwing.
 
 ## Configurable tasks and options
 
@@ -138,9 +135,8 @@ behavior. Options are a way to configure a task.
 Configurable tasks extend `CleverAge\ProcessBundle\Model\AbstractConfigurableTask`. It is an initializable task that
 relies on [Symfony's OptionsResolver Component](https://symfony.com/doc/current/components/options_resolver.html):
 - you define the options in the abstract `configureOptions(OptionsResolver $resolver)` method
-- options are resolved (and validated) during `initialize`, so a misconfigured task is logged as critical before any
-  execution; the process itself only fails when the task is first executed (see
-  [initializable tasks](#initializable-tasks))
+- options are resolved (and validated) during `initialize`, so a misconfigured task makes the process fail before any
+  execution (see [initializable tasks](#initializable-tasks))
 - the options are read from the task `options` configuration, after replacing the `{{ key }}` placeholders with the
   process context values (see [contextual values](01-quick_start.md#contextual-values))
 - in `execute`, use `$this->getOptions($state)` or `$this->getOption($state, 'code')` to read the resolved options

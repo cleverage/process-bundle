@@ -19,7 +19,7 @@ in several places, declare it once as a [generic transformer](reference/03-gener
 
 Task services should be `shared: false`: a task often keeps state in its properties (an
 open file, a buffer, a counter...). A shared service would share this state between two tasks using the same service
-in a process (deprecated, rejected in v6.0), or between two executions of a process in the same PHP
+in a process (rejected when the container is compiled), or between two executions of a process in the same PHP
 process (sub-processes, workers, tests). See [service declaration](03-custom_tasks.md#service-declaration).
 
 In a long-running worker (Messenger, UI bundle), the resolved process configurations are released between two messages
@@ -88,10 +88,11 @@ When a process must not run twice at the same time:
 
 ## Do not rely on the execution order of branches
 
-When a task has several `outputs`, each output is fully processed one after the other, in the configured order, but
-this is an implementation detail. If a task needs the result of another branch, make the dependency explicit in the
-graph (e.g. with a blocking task or an [InputAggregatorTask](reference/tasks/input_aggregator_task.md)) rather than
-relying on the order in which branches are executed.
+When a task has several `outputs` (or selected [branches](04-advanced_workflow.md#conditional-branches)), each output
+is fully processed one after the other, in the configured order, but this is an implementation detail. If a task
+needs the result of another branch, make the dependency explicit in the graph (e.g. with a blocking task or an
+[InputAggregatorTask](reference/tasks/input_aggregator_task.md)) rather than relying on the order in which branches are
+executed.
 
 ## Use the context for runtime parameters
 
@@ -108,17 +109,16 @@ The classes meant to be extended are the abstract ones (`AbstractConfigurableTas
 a base by other tasks (`FileReaderTask`, `LineReaderTask`, `FolderBrowserTask`, `CsvReaderTask`, `InputCsvReaderTask`
 and `Filesystem\CsvResource`).
 
-The other classes are marked `@final since 5.4`, they will be `final` in v6.0: the engine (`ProcessManager`, the
-registries, `ContextualOptionResolver`), the models (`ProcessState`, the configurations, the events) and the concrete
-tasks and transformers. Extending one of them triggers a deprecation (with the Symfony `DebugClassLoader`, enabled by
-`symfony/error-handler` in debug mode). Instead:
+The other classes are `final`: the engine (`ProcessManager`, the registries, `ContextualOptionResolver`), the models
+(`ProcessState`, the configurations, the events) and the concrete tasks and transformers. Instead of extending them:
 
 - write your own task (extending `AbstractConfigurableTask`) or transformer, and inject the services of the bundle you
   need;
-- [decorate](https://symfony.com/doc/current/service_container/service_decoration.html) a service, or listen to the
-  process [events](04-advanced_workflow.md);
+- [decorate](https://symfony.com/doc/current/service_container/service_decoration.html) a service having an
+  interface (`ProcessManagerInterface`, the registries; not `ContextualOptionResolver`), or listen to the process
+  [events](04-advanced_workflow.md);
 - chain existing tasks and transformers in the process configuration.
 
-The classes marked `@internal` (the dependency injection extension, configuration and compiler passes, the commands, the
-event listeners, the Monolog processors, `ProcessLogger`, `TaskLogger` and `PhpFunctionProvider`) are not part of the
-public API: they can change in any version.
+The classes marked `@internal` (the dependency injection compiler passes, the commands, the event listeners, the Monolog
+processors, `ProcessLogger`, `TaskLogger` and `PhpFunctionProvider`) are not part of the public API: they can change in
+any version.

@@ -13,18 +13,15 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\Transformer\Array;
 
+use CleverAge\ProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\ProcessBundle\Transformer\Array\ArrayLastTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(ArrayLastTransformer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\CleverAge\ProcessBundle\Transformer\InputPolicy::class)]
 class ArrayLastTransformerTest extends TestCase
 {
-    public function testGetCode(): void
-    {
-        self::assertSame('array_last', (new ArrayLastTransformer())->getCode());
-    }
-
     /**
      * @return iterable<string, array{array<mixed>, mixed}>
      */
@@ -55,7 +52,9 @@ class ArrayLastTransformerTest extends TestCase
 
     public function testNonArrayInputThrows(): void
     {
-        $this->expectException(\TypeError::class);
+        // A raw TypeError was thrown
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('The array_last transformer expects an array, string given.');
 
         // @phpstan-ignore method.resultUnused (the call is expected to throw)
         (new ArrayLastTransformer())->transform('foo');

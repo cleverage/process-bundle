@@ -19,14 +19,12 @@ use Psr\Log\LogLevel;
 
 /**
  * Represents a task configuration inside a process.
- *
- * @final since 5.4
  */
-class TaskConfiguration
+final class TaskConfiguration
 {
-    final public const STRATEGY_SKIP = 'skip';
+    public const string STRATEGY_SKIP = 'skip';
 
-    final public const STRATEGY_STOP = 'stop';
+    public const string STRATEGY_STOP = 'stop';
 
     protected ?TaskInterface $task = null;
 
@@ -47,17 +45,20 @@ class TaskConfiguration
      */
     protected array $errorTasksConfigurations = [];
 
+    /**
+     * The next tasks of each branch, indexed by branch name.
+     *
+     * @var array<int|string, list<TaskConfiguration>>
+     */
+    protected array $branchTasksConfigurations = [];
+
     protected bool $inErrorBranch = false;
 
     /**
-     * @deprecated since 5.4, not used, will be removed in v6.0
-     */
-    protected bool $logErrors;
-
-    /**
-     * @param array<string, mixed> $options
-     * @param list<string>         $outputs
-     * @param list<string>         $errorOutputs
+     * @param array<string, mixed>            $options
+     * @param list<string>                    $outputs
+     * @param list<string>                    $errorOutputs
+     * @param array<int|string, list<string>> $branches     tasks receiving the output when the task selects their branch
      */
     public function __construct(
         protected string $code,
@@ -69,9 +70,8 @@ class TaskConfiguration
         protected array $errorOutputs = [],
         protected string $errorStrategy = self::STRATEGY_SKIP,
         protected string $logLevel = LogLevel::CRITICAL,
+        protected array $branches = [],
     ) {
-        // @phpstan-ignore property.deprecated (kept for BC until v6.0)
-        $this->logErrors = LogLevel::DEBUG !== $logLevel;
     }
 
     public function getCode(): string
@@ -130,23 +130,21 @@ class TaskConfiguration
     }
 
     /**
-     * @deprecated since 2.0.4, use getErrorOutputs() instead, will be removed in v6.0
-     *
-     * @return list<string>
-     */
-    public function getErrors(): array
-    {
-        trigger_deprecation('cleverage/process-bundle', '2.0.4', 'The "%s()" method is deprecated, use "getErrorOutputs()" instead.', __METHOD__);
-
-        return $this->getErrorOutputs();
-    }
-
-    /**
      * @return list<string>
      */
     public function getErrorOutputs(): array
     {
         return $this->errorOutputs;
+    }
+
+    /**
+     * The codes of the tasks of each branch, indexed by branch name.
+     *
+     * @return array<int|string, list<string>>
+     */
+    public function getBranches(): array
+    {
+        return $this->branches;
     }
 
     public function getState(): ProcessState
@@ -170,6 +168,54 @@ class TaskConfiguration
     public function addNextTaskConfiguration(self $nextTaskConfiguration): void
     {
         $this->nextTasksConfigurations[] = $nextTaskConfiguration;
+    }
+
+    /**
+     * The next tasks of each branch, indexed by branch name: they are also in getNextTasksConfigurations().
+     *
+     * @return array<int|string, list<TaskConfiguration>>
+     */
+    public function getBranchTasksConfigurations(): array
+    {
+        return $this->branchTasksConfigurations;
+    }
+
+    /**
+     * Adds a next task of a branch, also added to the next tasks.
+     */
+    public function addBranchTaskConfiguration(string $branch, self $branchTaskConfiguration): void
+    {
+        $this->branchTasksConfigurations[$branch][] = $branchTaskConfiguration;
+        $this->addNextTaskConfiguration($branchTaskConfiguration);
+    }
+
+    /**
+     * The next tasks receiving the current output: the outputs and the tasks of the branches selected by the task
+     * (ProcessState::setOutputBranch()), in the order of getNextTasksConfigurations().
+     *
+     * @return TaskConfiguration[]
+     */
+    public function getNextTasksConfigurationsForOutput(): array
+    {
+        if ([] === $this->branchTasksConfigurations) {
+            return $this->nextTasksConfigurations;
+        }
+        $excluded = [];
+        $selectedBranches = $this->getState()->getOutputBranches();
+        foreach ($this->branchTasksConfigurations as $branch => $branchTasksConfigurations) {
+            // A numeric branch name is an integer key
+            if (\in_array((string) $branch, $selectedBranches, true)) {
+                continue;
+            }
+            foreach ($branchTasksConfigurations as $branchTaskConfiguration) {
+                $excluded[$branchTaskConfiguration->getCode()] = true;
+            }
+        }
+
+        return array_values(array_filter(
+            $this->nextTasksConfigurations,
+            static fn (self $next): bool => !isset($excluded[$next->getCode()]),
+        ));
     }
 
     /**

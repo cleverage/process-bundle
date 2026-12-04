@@ -99,9 +99,9 @@ class ProcessManagerTaskConfigurationTest extends TestCase
         });
         // Runs the given sub-process (ignoring its failure, as the process_executor task with the skip error
         // strategy), then records the current task configuration
-        $container->set('test.sub_process', new class($this) implements TaskInterface {
+        $container->set('test.sub_process', new readonly class($this) implements TaskInterface {
             public function __construct(
-                private readonly ProcessManagerTaskConfigurationTest $test,
+                private ProcessManagerTaskConfigurationTest $test,
             ) {
             }
 
@@ -196,7 +196,6 @@ class ProcessManagerTaskConfigurationTest extends TestCase
     private function createProcessManager(EventDispatcher $eventDispatcher): ProcessManager
     {
         return new ProcessManager(
-            $this->container,
             new ProcessLogger(new NullLogger()),
             new TaskLogger(new NullLogger()),
             $this->registry,
@@ -238,7 +237,6 @@ class ProcessManagerTaskConfigurationTest extends TestCase
             'description' => '',
             'help' => '',
             'outputs' => $outputs,
-            'errors' => [],
             'error_outputs' => [],
             'error_strategy' => null,
             'log_level' => null,

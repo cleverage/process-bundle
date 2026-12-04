@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace CleverAge\ProcessBundle\Tests\DependencyInjection;
 
-use CleverAge\ProcessBundle\DependencyInjection\CleverAgeProcessExtension;
 use CleverAge\ProcessBundle\Transformer\GenericTransformer;
 use CleverAge\ProcessBundle\Transformer\TransformerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -22,8 +21,8 @@ use Symfony\Component\DependencyInjection\Compiler\ResolveClassPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * Configuration check: the code of the "cleverage.transformer" tag of every transformer of the bundle (lazy loading)
- * must be the one returned by its getCode() method. It runs the code of every transformer, which it does not cover.
+ * Configuration check: every transformer of the bundle is a TransformerInterface registered with a single
+ * "cleverage.transformer" tag that gives its code (lazy loading, see TransformerLocatorCompilerPass).
  */
 #[CoversNothing]
 class TransformerCodesTest extends TestCase
@@ -31,7 +30,7 @@ class TransformerCodesTest extends TestCase
     public function testEveryTransformerIsRegisteredWithItsCode(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeProcessExtension())->load([[
+        ExtensionLoader::load([[
             'generic_transformers' => ['app_generic' => ['transformers' => ['trim' => []]]],
         ]], $container);
         // The class of the services whose id is the class name, as when the container is compiled
@@ -39,19 +38,61 @@ class TransformerCodesTest extends TestCase
 
         $tagged = $container->findTaggedServiceIds('cleverage.transformer');
         self::assertCount(38, $tagged);
+        $codes = [];
         foreach ($tagged as $id => $tags) {
             $class = $container->getDefinition($id)->getClass();
             self::assertIsString($class);
+            self::assertTrue(is_a($class, TransformerInterface::class, true), $class);
+            self::assertCount(1, $tags, $id);
+            self::assertSame(['code'], array_keys($tags[0]), $id);
+            self::assertIsString($tags[0]['code'], $id);
+            self::assertNotSame('', $tags[0]['code'], $id);
             if (GenericTransformer::class === $class) {
-                $code = 'app_generic';
-            } else {
-                self::assertTrue(is_a($class, TransformerInterface::class, true), $class);
-                $transformer = (new \ReflectionClass($class))->newInstanceWithoutConstructor();
-                self::assertInstanceOf(TransformerInterface::class, $transformer);
-                $code = $transformer->getCode();
+                self::assertSame('app_generic', $tags[0]['code']);
             }
-            // Lazy loading: the code of the tag must be the one returned by getCode()
-            self::assertSame([['code' => $code]], $tags, $id);
+            $codes[] = $tags[0]['code'];
         }
+        sort($codes);
+        // The codes are public (used in the process configurations): a change is a BC break
+        self::assertSame([
+            'app_generic',
+            'array_element',
+            'array_filter',
+            'array_first',
+            'array_last',
+            'array_map',
+            'array_unset',
+            'cached',
+            'callback',
+            'cast',
+            'constant',
+            'convert_value',
+            'date_format',
+            'date_parser',
+            'default',
+            'denormalize',
+            'dump',
+            'evaluator',
+            'explode',
+            'expression_language_map',
+            'hash',
+            'implode',
+            'instantiate',
+            'mapping',
+            'multi_replace',
+            'normalize',
+            'preg_filter',
+            'preg_match',
+            'property_accessor',
+            'recursive_property_setter',
+            'rules',
+            'slugify',
+            'sprintf',
+            'trim',
+            'type_setter',
+            'unset',
+            'wrapper',
+            'xpath_evaluator',
+        ], $codes);
     }
 }

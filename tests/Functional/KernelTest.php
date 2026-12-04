@@ -22,7 +22,9 @@ use CleverAge\ProcessBundle\Tests\App\TestKernel;
 use CleverAge\ProcessBundle\Transformer\TransformerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * The bundle in an application (see TestKernel): the container compiles, the tasks and transformers are resolved with
@@ -31,22 +33,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 #[CoversNothing]
 class KernelTest extends KernelTestCase
 {
-    private mixed $exceptionHandler;
-
-    protected function setUp(): void
-    {
-        $this->exceptionHandler = $this->getExceptionHandler();
-    }
-
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-        // The ErrorHandler registered when the kernel boots is not removed by the first Symfony 6.4 versions
-        if ($this->getExceptionHandler() !== $this->exceptionHandler) {
-            restore_exception_handler();
-        }
-    }
-
     public function testEveryTaskIsResolvedByItsCode(): void
     {
         $processConfigurationRegistry = self::getContainer()->get('test.process_configuration_registry');
@@ -70,6 +56,7 @@ class KernelTest extends KernelTestCase
         $transformers = $transformerRegistry->getTransformers();
         self::assertNotEmpty($transformers);
         self::assertContainsOnlyInstancesOf(TransformerInterface::class, $transformers);
+        self::assertSame($transformerRegistry->getTransformerCodes(), array_keys($transformers));
         self::assertInstanceOf(TransformerInterface::class, $transformerRegistry->getTransformer('sprintf'));
     }
 
@@ -79,6 +66,18 @@ class KernelTest extends KernelTestCase
         self::assertInstanceOf(ProcessManager::class, $processManager);
 
         self::assertSame('Hello world', $processManager->execute('test.run'));
+    }
+
+    /**
+     * #105 - The router task, with its services: each item goes to the branches it matches, else the default branch.
+     */
+    public function testRouter(): void
+    {
+        $processManager = self::getContainer()->get('test.process_manager');
+        self::assertInstanceOf(ProcessManager::class, $processManager);
+
+        self::assertSame(['product', 'other', 'product', 'big'], $processManager->execute('test.router'));
+        self::assertSame(['big', 'error', 'other'], $processManager->execute('test.router_error'));
     }
 
     /**
@@ -125,12 +124,13 @@ class KernelTest extends KernelTestCase
         self::assertSame($expected, $processManager->execute('test.flushable_end_point.'.$name));
     }
 
-    private function getExceptionHandler(): mixed
+    public function testConfigurationReferenceIsDumpedUnderItsRoot(): void
     {
-        $handler = set_exception_handler(null);
-        restore_exception_handler();
+        $command = (new Application(self::bootKernel()))->find('config:dump-reference');
+        $tester = new CommandTester($command);
 
-        return $handler;
+        self::assertSame(0, $tester->execute(['name' => 'cleverage_process']));
+        self::assertStringStartsWith("# Default configuration for extension with alias: \"cleverage_process\"\ncleverage_process:\n", $tester->getDisplay());
     }
 
     protected static function getKernelClass(): string
