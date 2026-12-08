@@ -193,7 +193,7 @@ final class ProcessManager implements ProcessManagerInterface
                 }
             }
             // doExecute() leaves the history of the executed process, read before restoring the one of the parent
-            $processStopped = $this->processHistory?->isStopped() ?? false;
+            $processStopped = $this->getProcessHistory()?->isStopped() ?? false;
             $this->processHistory = $parentProcessHistory;
 
             $this->processLogger->debug('Process end');

@@ -32,6 +32,7 @@ use CleverAge\ProcessBundle\Transformer\ConditionTrait;
 use CleverAge\ProcessBundle\Transformer\ConfigurableTransformerInterface;
 use CleverAge\ProcessBundle\Transformer\String\HashTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
@@ -178,10 +179,9 @@ class OptionAllowedTypesTest extends TestCase
      * @param array<string, mixed>                   $options
      */
     #[DataProvider('validTaskOptionsProvider')]
+    #[DoesNotPerformAssertions]
     public function testValidTaskOptionIsAccepted(string $class, array $options): void
     {
-        $this->expectNotToPerformAssertions();
-
         $this->initializeTask($class, $options);
     }
 
