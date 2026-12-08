@@ -614,6 +614,16 @@ The `$kernel` parameter of these three constructors is renamed: `$projectDir` (`
 breaks: a service definition (`arguments: { $kernel: '@kernel' }`) or a call (`new CommandRunnerTask(kernel: $kernel)`)
 using the old name must use the new one.
 
+### JSON buffer of `process_launcher`
+
+With `json_buffering`, the output of each sub-process of `process_launcher` is written to the system temporary
+directory (`sys_get_temp_dir()`, `cdm_buffer_*.json-stream` files) instead of the `var/` directory of the project, which
+may be read-only. The `<log dir>/process` directory is no longer created. Code expecting these files in `var/` (cleanup
+jobs, volumes, permissions) must look in the temporary directory instead.
+
+`SubprocessInstance` omits the `--env` option of the sub-process when no environment is given, which runs it in the
+default environment of the console; the service of the bundle passes `%kernel.environment%`.
+
 ### Exceptions
 
 The bundle throws its own exceptions implementing `ProcessExceptionInterface` (`InvalidArgumentException`,
@@ -652,6 +662,29 @@ any task.
 
 The `process_options` option of the `process_launcher` task is deprecated (any non-empty value already throws an
 exception): remove it from your configurations, it will be removed in 6.0.
+
+## v5.0
+
+### PHP and Symfony versions
+
+PHP 8.1 and Symfony 7.3 are no longer supported: upgrade to PHP 8.2 or later and to Symfony 6.4, 7.4 or 8.x before
+installing v5.0 (Composer keeps the bundle on v4 otherwise). `symfony/monolog-bundle` must be `^3.11` or `^4`. There is
+no other change for the applications.
+
+### Bridges
+
+The bridges released a major requiring `cleverage/process-bundle ^5.0`: require them in the same `composer require` as
+the bundle.
+
+| Bridge                               | Major  |
+|--------------------------------------|--------|
+| `cleverage/archive-process-bundle`   | `^2.0` |
+| `cleverage/cache-process-bundle`     | `^2.0` |
+| `cleverage/doctrine-process-bundle`  | `^3.0` |
+| `cleverage/flysystem-process-bundle` | `^3.0` |
+| `cleverage/rest-process-bundle`      | `^3.0` |
+| `cleverage/soap-process-bundle`      | `^3.0` |
+| `cleverage/ui-process-bundle`        | `^3.0` |
 
 ## v2.0.4
 
